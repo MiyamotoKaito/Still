@@ -7,11 +7,16 @@ using VContainer;
 namespace Still.Goap
 {
     ///<summary>
-    ///プレイヤーと同じ階で、いちばん遠いテレポート地点へ瞬間移動する
+    ///プレイヤーから最も遠いテレポート地点へ瞬間移動する
     ///</summary>
     [Serializable]
     public class TeleportAction : ActionBase
     {
+        private const int FirstFloor = 0;
+
+        [SerializeField, Tooltip("2階以上にいたときは、プレイヤーの階ではなく1階の地点へ移る（捕まえた後に使う）")]
+        private bool _goDownstairs;
+
         private TeleportPoints _teleportPoints;
         private IPlayerAvatar _player;
         private Vector3 _farthestPos;
@@ -39,21 +44,25 @@ namespace Still.Goap
         }
 
         ///<summary>
-        ///XZ平面のマンハッタン距離で最も遠い地点を選ぶ
+        ///移る階の地点のうち、プレイヤーからXZ平面のマンハッタン距離で最も遠い地点を選ぶ
         ///</summary>
         public override void SetTarget(IAgentController agent)
         {
-            // 別の階へ飛ぶとプレイヤーとの関わりが切れるので、プレイヤーと同じ階の地点から選ぶ
-            int playerFloor = agent.Config.FloorOf(_player.Transform.position);
-            var candidates = _teleportPoints.Points.Where(p => agent.Config.FloorOf(p.position) == playerFloor).ToList();
+            // 別の階へ飛ぶとプレイヤーとの関わりが切れるので、通常はプレイヤーと同じ階の地点から選ぶ
+            int floor = agent.Config.FloorOf(_player.Transform.position);
+            if (_goDownstairs && agent.Config.FloorOf(agent.Position) > FirstFloor) floor = FirstFloor;
+
+            var candidates = _teleportPoints.Points.Where(p => agent.Config.FloorOf(p.position) == floor).ToList();
             if (candidates.Count == 0) candidates = _teleportPoints.Points.ToList();
 
+            // 以前はゴーストから遠い地点を選んでいたため、捕まえた後はチェックポイントへ戻ったプレイヤーの近くに出ることがあった
+            var player = _player.Transform.position;
             _hasDestination = false;
             float farthest = -1f;
             foreach (var point in candidates)
             {
                 var pos = point.position;
-                float distance = Mathf.Abs(agent.Position.x - pos.x) + Mathf.Abs(agent.Position.z - pos.z);
+                float distance = Mathf.Abs(player.x - pos.x) + Mathf.Abs(player.z - pos.z);
                 if (distance <= farthest) continue;
 
                 farthest = distance;
