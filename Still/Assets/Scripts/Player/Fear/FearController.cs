@@ -36,8 +36,8 @@ namespace Still.Player
         private readonly CancellationTokenSource _cts = new();
 
         // 0=平常、1=SAN値0
-        private float TargetFear => 1f - _status.San.CurrentValue.Value / _status.San.CurrentValue.Max;
-        private int FearLevel => _status.San.CurrentValue.ToFearLevel();
+        private float TargetFear => 1f - _status.San.Value / _status.San.Max;
+        private int FearLevel => _status.San.ToFearLevel();
 
         ///<summary>
         ///敵の視認の監視を始める
