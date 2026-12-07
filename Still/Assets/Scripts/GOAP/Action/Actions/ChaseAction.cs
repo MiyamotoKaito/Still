@@ -12,15 +12,17 @@ namespace Still.Goap
     {
         private IAudioService _audio;
         private IPlayerAvatar _player;
+        private GhostSensorView _sensor;
 
         ///<summary>
         ///依存を受け取る
         ///</summary>
         [Inject]
-        public void InjectDependencies(IAudioService audio, IPlayerAvatar player)
+        public void InjectDependencies(IAudioService audio, IPlayerAvatar player, GhostSensorView sensor)
         {
             _audio = audio;
             _player = player;
+            _sensor = sensor;
         }
 
         ///<summary>
@@ -39,11 +41,12 @@ namespace Still.Goap
         }
 
         ///<summary>
-        ///プレイヤーに追いついたら完了
+        ///プレイヤーに追いつき、間に遮る物が無ければ完了
         ///</summary>
         public override bool Perform(IAgentController agent)
         {
-            if (agent.IsArrived)
+            // 距離だけで判定していたため、廊下から壁越しに部屋の中のプレイヤーを捕まえていた
+            if (agent.IsArrived && _sensor.HasLineOfSightToPlayer())
             {
                 _audio.Stop(agent.AudioSource);
                 return true;
