@@ -21,7 +21,7 @@ namespace Still.Player
         [SerializeField, Range(0, 4), Tooltip("この恐怖レベル以上（SAN値60%以下=2）で見つけたときはズームしない")]
         private int _noZoomFearLevel = 2;
 
-        private FieldOfViewEntity _fov;
+        private FieldOfViewUsecase _fov;
         private PlayerStatusEntity _status;
         private IPlayerAvatar _player;
         private CameraView _cameraView;
@@ -32,7 +32,7 @@ namespace Still.Player
         ///依存を受け取る
         ///</summary>
         [Inject]
-        public void Construct(FieldOfViewEntity fov, PlayerStatusEntity status, IPlayerAvatar player, CameraView cameraView)
+        public void Construct(FieldOfViewUsecase fov, PlayerStatusEntity status, IPlayerAvatar player, CameraView cameraView)
         {
             _fov = fov;
             _status = status;
@@ -52,7 +52,7 @@ namespace Still.Player
             _playCts?.Dispose();
             _playCts = CancellationTokenSource.CreateLinkedTokenSource(_cameraView.destroyCancellationToken);
             // 見つけた瞬間のSAN値で決める（演出中にSAN値が減ってもズームの有無は変えない）
-            bool isZoom = _status.San.CurrentValue.ToFearLevel() < _noZoomFearLevel;
+            bool isZoom = _status.San.ToFearLevel() < _noZoomFearLevel;
             PlayAsync(isZoom, _playCts.Token).Forget();
         }
 
