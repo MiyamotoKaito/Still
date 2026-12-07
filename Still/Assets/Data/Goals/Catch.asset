@@ -26,12 +26,18 @@ MonoBehaviour:
     _value:
       Value: 1
       Comparison: 0
+  - _key: 19
+    _value:
+      Value: 1
+      Comparison: 0
   _achievedtWorldStates:
   - _key: 0
     _value: 0
   - _key: 2
     _value: 0
   - _key: 20
+    _value: 0
+  - _key: 19
     _value: 0
   _priority: 6
   _achievedPrioity: 0
