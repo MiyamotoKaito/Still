@@ -25,9 +25,14 @@ namespace Still.Player
             builder.RegisterInstance(_fearConfig);
 
             builder.Register<PlayerStatusEntity>(Lifetime.Singleton);
+            builder.Register<PlayerStatusModel>(Lifetime.Singleton);
             builder.Register<FieldOfViewEntity>(Lifetime.Singleton);
+            builder.Register<FieldOfViewModel>(Lifetime.Singleton);
             builder.Register<SpotLightEntity>(Lifetime.Singleton);
+            builder.Register<SpotLightModel>(Lifetime.Singleton);
             builder.Register<PlayerStatusUsecase>(Lifetime.Singleton).AsSelf().As<ISanUsecase>();
+            builder.Register<FieldOfViewUsecase>(Lifetime.Singleton);
+            builder.Register<SpotLightUsecase>(Lifetime.Singleton);
 
             builder.RegisterComponentInHierarchy<PlayerView>().AsSelf().As<IPlayerController>().As<IPlayerAvatar>();
             builder.RegisterComponentInHierarchy<CameraView>();
