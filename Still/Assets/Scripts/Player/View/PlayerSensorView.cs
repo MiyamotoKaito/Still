@@ -51,6 +51,18 @@ namespace Still.Player
                                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
+        ///<summary>
+        ///指定した点からカメラまでの間に、self（プレイヤー自身）以外の遮る物があるか
+        ///</summary>
+        public bool IsBlockedFrom(Vector3 point, Transform self)
+        {
+            // 点がある物体の当たり判定の内側から始まるLinecastは、その物体には当たらない。
+            // 壁にめり込んだ相手の中心から逆向きに調べることで、手前側にはみ出した部分越しに見えたことにしない
+            if (!Physics.Linecast(point, transform.position, out RaycastHit hit,
+                                  Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            return !hit.collider.transform.IsChildOf(self);
+        }
+
         private void Update()
         {
             if (Physics.Raycast(transform.position, transform.forward, out RaycastHit interactHit, config.InteractiveRayDistance, _layerMask))
