@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -16,13 +17,14 @@ namespace Still.Escape
         private const float EndingRevealSeconds = 0.5f;
         private const float TravelFadeSeconds = 0.6f;
 
-        public MissionUsecase(MissionConfig config, MissionEntity entity, SceneComponentList<LightSwitch> lightSwitches,
+        public MissionUsecase(MissionConfig config, MissionEntity entity, MissionModel model, SceneComponentList<LightSwitch> lightSwitches,
                               IWorldStates worldStates, IAudioService audio, ISanUsecase san,
                               IPlayerAvatar player, IScreenFader fader, IStateMachine stateMachine,
                               IGhostAi ghost, EndingView ending)
         {
             _config = config;
             _entity = entity;
+            _model = model;
             _lightSwitches = lightSwitches;
             _worldStates = worldStates;
             _audio = audio;
@@ -35,12 +37,15 @@ namespace Still.Escape
         }
 
         ///<summary>全ステージを終えたか</summary>
-        public bool IsCleared => _entity.StageIndex.CurrentValue >= _config.Stages.Count;
+        public bool IsCleared => _entity.StageIndex >= _config.Stages.Count;
+        ///<summary>いまのステージの目標の進み具合</summary>
+        public IReadOnlyList<IObjectiveTracker> Trackers => _entity.Trackers;
         ///<summary>いまのステージの見出し（全ステージ達成後はクリア後の文）</summary>
-        public string CurrentTitle => IsCleared ? _config.ClearMessage : _config.Stages[_entity.StageIndex.CurrentValue].Title;
+        public string CurrentTitle => IsCleared ? _config.ClearMessage : _config.Stages[_entity.StageIndex].Title;
 
         private readonly MissionConfig _config;
         private readonly MissionEntity _entity;
+        private readonly MissionModel _model;
         private readonly SceneComponentList<LightSwitch> _lightSwitches;
         private readonly IWorldStates _worldStates;
         private readonly IAudioService _audio;
@@ -83,7 +88,7 @@ namespace Still.Escape
 
             if (result == InteractOutcomeType.Ignored) return result;
 
-            _entity.NotifyProgressChanged();
+            _model.NotifyProgressChanged();
             CompleteStageIfDone();
             return result;
         }
@@ -100,7 +105,7 @@ namespace Still.Escape
             UpdateRitualState();
 
             if (!changed) return;
-            _entity.NotifyProgressChanged();
+            _model.NotifyProgressChanged();
             CompleteStageIfDone();
         }
 
@@ -154,12 +159,15 @@ namespace Still.Escape
         ///<summary>
         ///ドアを開けられるようにする
         ///</summary>
-        public void UnlockDoor(TargetId door) => _entity.UnlockDoor(door);
+        public void UnlockDoor(TargetId door)
+        {
+            if (_entity.UnlockDoor(door)) _model.NotifyDoorUnlocked(door);
+        }
 
         ///<summary>
         ///隠れていた調べる物を出現させる
         ///</summary>
-        public void RevealTarget(TargetId target) => _entity.RevealTarget(target);
+        public void RevealTarget(TargetId target) => _model.NotifyTargetRevealed(target);
 
         ///<summary>
         ///ワールドステートを書き換える
@@ -181,17 +189,24 @@ namespace Still.Escape
         ///</summary>
         public bool IsLightOn(TargetId lightSwitch) => _lightSwitches.Items.Any(s => s.SwitchId == lightSwitch.Value && s.IsOn);
 
+        private void SetStage(int stageIndex, IReadOnlyList<IObjectiveTracker> trackers)
+        {
+            _entity.SetStage(stageIndex, trackers);
+            _model.SetStageIndex(_entity.StageIndex);
+            _model.NotifyProgressChanged();
+        }
+
         private void EnterStage(int stageIndex)
         {
             if (stageIndex >= _config.Stages.Count)
             {
-                _entity.SetStage(stageIndex, System.Array.Empty<IObjectiveTracker>());
+                SetStage(stageIndex, System.Array.Empty<IObjectiveTracker>());
                 UpdateRitualState();
                 return;
             }
 
             var stage = _config.Stages[stageIndex];
-            _entity.SetStage(stageIndex, stage.Objectives.Select(objective => objective.CreateTracker()).ToArray());
+            SetStage(stageIndex, stage.Objectives.Select(objective => objective.CreateTracker()).ToArray());
             foreach (var effect in stage.OnStart) effect.Apply(this);
             // 目標の無いステージ（演出だけのステージ）はすぐ次へ進む
             CompleteStageIfDone();
@@ -201,7 +216,7 @@ namespace Still.Escape
         {
             if (IsCleared || !_entity.Trackers.All(tracker => tracker.IsCompleted)) return;
 
-            var stageIndex = _entity.StageIndex.CurrentValue;
+            var stageIndex = _entity.StageIndex;
             foreach (var effect in _config.Stages[stageIndex].OnComplete) effect.Apply(this);
             EnterStage(stageIndex + 1);
         }
