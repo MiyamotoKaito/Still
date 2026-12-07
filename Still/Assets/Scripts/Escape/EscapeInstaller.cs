@@ -21,6 +21,7 @@ namespace Still.Escape
         {
             builder.RegisterInstance(_missionConfig);
             builder.Register<MissionEntity>(Lifetime.Singleton);
+            builder.Register<MissionModel>(Lifetime.Singleton);
             builder.Register<MissionUsecase>(Lifetime.Singleton);
             builder.Register<LightSwitchUsecase>(Lifetime.Singleton).AsSelf().As<ILightSwitchUsecase>();
             builder.Register<RoomQuery>(Lifetime.Singleton).As<IRoomQuery>();
