@@ -16,12 +16,12 @@ namespace Still.Escape
     ///</summary>
     public sealed class MissionPresenter : IInitializable, IStartable, IDisposable
     {
-        public MissionPresenter(MissionEntity entity, MissionUsecase usecase,
+        public MissionPresenter(MissionModel model, MissionUsecase usecase,
                                 SceneComponentList<MissionTargetView> targets, SceneComponentList<LockedDoor> doors,
                                 EscapeChecklistView checklist, IPlayerAvatar player, ICheckpoint checkpoint,
                                 IAudioService audio, IObjectResolver resolver)
         {
-            _entity = entity;
+            _model = model;
             _usecase = usecase;
             _targets = targets.Items;
             _doors = doors.Items;
@@ -32,7 +32,7 @@ namespace Still.Escape
             _resolver = resolver;
         }
 
-        private readonly MissionEntity _entity;
+        private readonly MissionModel _model;
         private readonly MissionUsecase _usecase;
         private readonly IReadOnlyList<MissionTargetView> _targets;
         private readonly IReadOnlyList<LockedDoor> _doors;
@@ -63,12 +63,12 @@ namespace Still.Escape
                 Action handler = () => HandleDoor(door);
                 door.OnInteracted += handler;
                 _doorHandlers.Add((door, handler));
-                door.SetLocked(!_entity.IsDoorUnlocked(door.Id));
+                door.SetLocked(!_usecase.IsDoorUnlocked(door.Id));
             }
 
-            _entity.OnProgressChanged.Subscribe(_ => RefreshChecklist()).AddTo(_disposables);
-            _entity.OnDoorUnlocked.Subscribe(UnlockDoorViews).AddTo(_disposables);
-            _entity.OnTargetRevealed.Subscribe(RevealTargetViews).AddTo(_disposables);
+            _model.OnProgressChanged.Subscribe(_ => RefreshChecklist()).AddTo(_disposables);
+            _model.OnDoorUnlocked.Subscribe(UnlockDoorViews).AddTo(_disposables);
+            _model.OnTargetRevealed.Subscribe(RevealTargetViews).AddTo(_disposables);
         }
 
         ///<summary>
@@ -159,7 +159,7 @@ namespace Still.Escape
 
         private void RefreshChecklist()
         {
-            _checklist.Show(_usecase.CurrentTitle, _entity.Trackers.Select(tracker => tracker.Describe()).ToArray());
+            _checklist.Show(_usecase.CurrentTitle, _usecase.Trackers.Select(tracker => tracker.Describe()).ToArray());
         }
     }
 }
