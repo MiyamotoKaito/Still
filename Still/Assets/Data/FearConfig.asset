@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: FearConfig
   m_EditorClassIdentifier: Still.Player::Still.Player.FearConfig
   _sanEffects:
-  - rid: 3903915687839269125
   - rid: 3903915687839269126
   - rid: 3903915687839269127
   - rid: 3903915687839269128
@@ -48,7 +47,6 @@ MonoBehaviour:
     - rid: 3903915687839269141
     - rid: 3903915687839269142
     - rid: 3903915687839269143
-    - rid: 3903915687839269144
   - _name: "\u5632\u7B11"
     _minFearLevel: 3
     _maxFearLevel: 4
@@ -104,43 +102,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 3903915687839269125
-      type: {class: PostProcessByFear, ns: Still.Player, asm: Still.Player}
-      data:
-        _parameter: 0
-        _curve:
-          serializedVersion: 2
-          m_Curve:
-          - serializedVersion: 3
-            time: 0
-            value: 0
-            inSlope: 0
-            outSlope: 0
-            tangentMode: 9
-            weightedMode: 0
-            inWeight: 0.33333334
-            outWeight: 0.33333334
-          - serializedVersion: 3
-            time: 0.3
-            value: 0.1
-            inSlope: 0.4
-            outSlope: 0.4
-            tangentMode: 9
-            weightedMode: 0
-            inWeight: 0.33333334
-            outWeight: 0.33333334
-          - serializedVersion: 3
-            time: 1
-            value: 0.5
-            inSlope: 0
-            outSlope: 0
-            tangentMode: 9
-            weightedMode: 0
-            inWeight: 0.33333334
-            outWeight: 0.33333334
-          m_PreInfinity: 2
-          m_PostInfinity: 2
-          m_RotationOrder: 4
     - rid: 3903915687839269126
       type: {class: PostProcessByFear, ns: Still.Player, asm: Still.Player}
       data:
@@ -262,6 +223,8 @@ MonoBehaviour:
           m_PreInfinity: 2
           m_PostInfinity: 2
           m_RotationOrder: 4
+        _duration: 2.5
+        _interval: {x: 4, y: 9}
     - rid: 3903915687839269130
       type: {class: LoopSoundByFear, ns: Still.Player, asm: Still.Player}
       data:
@@ -493,13 +456,6 @@ MonoBehaviour:
       data:
         _delay: 0
         _soundName: Scream
-    - rid: 3903915687839269144
-      type: {class: PostProcessPulse, ns: Still.Player, asm: Still.Player}
-      data:
-        _delay: 0
-        _parameter: 0
-        _peak: 0.4
-        _duration: 1
     - rid: 3903915687839269145
       type: {class: PostProcessPulse, ns: Still.Player, asm: Still.Player}
       data:
