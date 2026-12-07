@@ -15,7 +15,7 @@ namespace Still.Player
         private const float FadeSeconds = 2f;
         private const int WaitAfterFadeMilliseconds = 500;
 
-        public GameOverController(PlayerStatusEntity status, IPlayerAvatar avatar, IScreenFader fader, IStateMachine stateMachine)
+        public GameOverController(PlayerStatusModel status, IPlayerAvatar avatar, IScreenFader fader, IStateMachine stateMachine)
         {
             _status = status;
             _avatar = avatar;
@@ -25,7 +25,7 @@ namespace Still.Player
 
         private IDisposable _subscription;
 
-        private readonly PlayerStatusEntity _status;
+        private readonly PlayerStatusModel _status;
         private readonly IPlayerAvatar _avatar;
         private readonly IScreenFader _fader;
         private readonly IStateMachine _stateMachine;
