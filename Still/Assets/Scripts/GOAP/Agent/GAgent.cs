@@ -19,6 +19,8 @@ namespace Still.Goap
         public Transform CurrentTarget => _currentTarget;
         ///<summary>現在位置</summary>
         public Vector3 Position => transform.position;
+        ///<summary>プレイヤーが視線を向ける先（当たり判定の中心）</summary>
+        public Vector3 SightPoint => _collider != null ? _collider.bounds.center : transform.position;
         ///<summary>ターゲットに十分近づいたか</summary>
         public bool IsArrived => _currentTarget != null
             && Vector3.Distance(Position, _currentTarget.position) < _ghostConfig.GhostStopDistance;
@@ -27,6 +29,7 @@ namespace Still.Goap
         private AudioSource _audioSource;
         private NavMeshAgent _navMeshAgent;
         private Transform _currentTarget;
+        private Collider _collider;
 
         ///<summary>
         ///依存を受け取る
@@ -118,6 +121,7 @@ namespace Still.Goap
         {
             _audioSource = GetComponent<AudioSource>();
             _navMeshAgent = GetComponent<NavMeshAgent>();
+            _collider = GetComponent<Collider>();
         }
 
         private void Start()
