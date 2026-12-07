@@ -14,10 +14,11 @@ namespace Still.Player
     {
         private const float TransitionSeconds = 0.5f;
 
-        public PlayerFovPresenter(PlayerView playerView, CameraView cameraView, FieldOfViewEntity fov, PlayerConfig config)
+        public PlayerFovPresenter(PlayerView playerView, CameraView cameraView, FieldOfViewModel model, FieldOfViewUsecase fov, PlayerConfig config)
         {
             _playerView = playerView;
             _cameraView = cameraView;
+            _model = model;
             _fov = fov;
             _config = config;
         }
@@ -27,7 +28,8 @@ namespace Still.Player
 
         private readonly PlayerView _playerView;
         private readonly CameraView _cameraView;
-        private readonly FieldOfViewEntity _fov;
+        private readonly FieldOfViewModel _model;
+        private readonly FieldOfViewUsecase _fov;
         private readonly PlayerConfig _config;
 
         ///<summary>
@@ -35,7 +37,7 @@ namespace Still.Player
         ///</summary>
         public void Initialize()
         {
-            _subscription = _fov.Fov.Subscribe(_cameraView.SetFieldOfView);
+            _subscription = _model.Fov.Subscribe(_cameraView.SetFieldOfView);
             _playerView.OnDashEvent += HandleDash;
             _playerView.OnDashCancelEvent += HandleDashCancel;
         }
@@ -73,7 +75,7 @@ namespace Still.Player
 
         private async UniTaskVoid TransitionAsync(float target, CancellationToken ct)
         {
-            float from = _fov.Fov.CurrentValue;
+            float from = _fov.Fov;
             float elapsed = 0f;
             while (elapsed < TransitionSeconds)
             {
