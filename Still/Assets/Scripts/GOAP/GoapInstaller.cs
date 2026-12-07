@@ -35,7 +35,7 @@ namespace Still.Goap
             builder.RegisterEntryPoint<KnockTimer>();
             builder.RegisterEntryPoint<GhostFloorFollower>();
 
-            builder.RegisterComponentInHierarchy<GAgent>().As<IAgentController>();
+            builder.RegisterComponentInHierarchy<GAgent>().As<IAgentController>().As<IGhost>();
             builder.RegisterComponentInHierarchy<GhostSensorView>();
             builder.RegisterComponentInHierarchy<TeleportPoints>();
 
