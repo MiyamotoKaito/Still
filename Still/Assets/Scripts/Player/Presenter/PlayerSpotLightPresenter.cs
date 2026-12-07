@@ -10,10 +10,11 @@ namespace Still.Player
     ///</summary>
     public sealed class PlayerSpotLightPresenter : IInitializable, IDisposable
     {
-        public PlayerSpotLightPresenter(PlayerView playerView, PlayerSensorView sensorView, SpotLightEntity spotLight, IAudioService audio)
+        public PlayerSpotLightPresenter(PlayerView playerView, PlayerSensorView sensorView, SpotLightModel model, SpotLightUsecase spotLight, IAudioService audio)
         {
             _playerView = playerView;
             _sensorView = sensorView;
+            _model = model;
             _spotLight = spotLight;
             _audio = audio;
         }
@@ -22,7 +23,8 @@ namespace Still.Player
 
         private readonly PlayerView _playerView;
         private readonly PlayerSensorView _sensorView;
-        private readonly SpotLightEntity _spotLight;
+        private readonly SpotLightModel _model;
+        private readonly SpotLightUsecase _spotLight;
         private readonly IAudioService _audio;
 
         ///<summary>
@@ -31,7 +33,7 @@ namespace Still.Player
         public void Initialize()
         {
             _playerView.OnLightToggleEvent += HandleToggle;
-            _subscription = _spotLight.IsOn.Subscribe(isOn => _sensorView.SpotLight.enabled = isOn);
+            _subscription = _model.IsOn.Subscribe(isOn => _sensorView.SpotLight.enabled = isOn);
         }
 
         ///<summary>
