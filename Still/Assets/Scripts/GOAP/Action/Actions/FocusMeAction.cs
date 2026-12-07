@@ -45,9 +45,10 @@ namespace Still.Goap
         public override void SetTarget(IAgentController agent)
         {
             agent.StopMove();
+            // 演出は見つけた瞬間のSAN値でズームするかを決めるので、SAN値を削る前に始める
+            _focusMeEvent?.Play();
             _san.Damage(SanDamage);
             _audio.PlaySe("Laugh", agent.AudioSource);
-            _focusMeEvent?.Play();
         }
     }
 }
