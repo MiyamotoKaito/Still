@@ -9,14 +9,14 @@ namespace Still.Player
     ///</summary>
     public sealed class PlayerStatusPresenter : IInitializable, IDisposable
     {
-        public PlayerStatusPresenter(PlayerStatusEntity status, SANView sanView, StaminaView staminaView)
+        public PlayerStatusPresenter(PlayerStatusModel status, SANView sanView, StaminaView staminaView)
         {
             _status = status;
             _sanView = sanView;
             _staminaView = staminaView;
         }
 
-        private readonly PlayerStatusEntity _status;
+        private readonly PlayerStatusModel _status;
         private readonly SANView _sanView;
         private readonly StaminaView _staminaView;
         private readonly CompositeDisposable _disposables = new();
