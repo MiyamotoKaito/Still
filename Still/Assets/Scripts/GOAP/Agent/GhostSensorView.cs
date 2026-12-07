@@ -10,7 +10,6 @@ namespace Still.Goap
     public class GhostSensorView : MonoBehaviour
     {
         private IPlayerAvatar _player;
-        private Collider _playerCollider;
 
         ///<summary>
         ///依存を受け取る
@@ -37,27 +36,12 @@ namespace Still.Goap
         ///</summary>
         public bool HasLineOfSightToPlayer()
         {
-            var origin = transform.position;
-            var toPlayer = PlayerCenter() - origin;
+            // 足元を狙うと床に当たるので、体の高さを狙う
+            var target = _player.Transform.position + Vector3.up;
             // 部屋や調べる範囲のトリガーは遮らないので無視する
-            if (!Physics.Raycast(origin, toPlayer.normalized, out RaycastHit hit, toPlayer.magnitude + 0.5f,
-                                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
+            if (!Physics.Linecast(transform.position, target, out RaycastHit hit,
+                                  Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
             return hit.collider.transform.IsChildOf(_player.Transform);
-        }
-
-        // 足元を狙うと床に当たるので、プレイヤーの実体の当たり判定の中心を狙う
-        private Vector3 PlayerCenter()
-        {
-            if (_playerCollider == null)
-            {
-                foreach (var col in _player.Transform.GetComponentsInChildren<Collider>())
-                {
-                    if (col.isTrigger) continue;
-                    _playerCollider = col;
-                    break;
-                }
-            }
-            return _playerCollider != null ? _playerCollider.bounds.center : _player.Transform.position + Vector3.up;
         }
     }
 }
