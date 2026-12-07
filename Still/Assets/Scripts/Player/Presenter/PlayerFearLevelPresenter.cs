@@ -11,7 +11,7 @@ namespace Still.Player
     // 以前はWorldStatesManagerとこのクラスが別々の閾値で同じキーを書き換えていた。計算はSanValueに一本化した
     public sealed class PlayerFearLevelPresenter : IInitializable, IDisposable
     {
-        public PlayerFearLevelPresenter(PlayerStatusEntity status, IWorldStates worldStates)
+        public PlayerFearLevelPresenter(PlayerStatusModel status, IWorldStates worldStates)
         {
             _status = status;
             _worldStates = worldStates;
@@ -19,7 +19,7 @@ namespace Still.Player
 
         private IDisposable _subscription;
 
-        private readonly PlayerStatusEntity _status;
+        private readonly PlayerStatusModel _status;
         private readonly IWorldStates _worldStates;
 
         ///<summary>
