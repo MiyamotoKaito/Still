@@ -77,13 +77,13 @@ namespace Still.Player
                 float end = Time.time + duration;
                 while (Time.time < end)
                 {
-                    light.enabled = _spotLight.IsOn.CurrentValue && Random.value > 0.5f;
+                    light.enabled = _spotLight.IsOn && Random.value > 0.5f;
                     await UniTask.Delay(Random.Range(MinFlickerMilliseconds, MaxFlickerMilliseconds), cancellationToken: ct);
                 }
             }
             finally
             {
-                if (light != null) light.enabled = _spotLight.IsOn.CurrentValue;
+                if (light != null) light.enabled = _spotLight.IsOn;
             }
         }
     }
