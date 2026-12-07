@@ -15,6 +15,8 @@ namespace Still.Player
         public float DefaultFOV;
         public float RayDistance;
         public float InteractiveRayDistance;
+        [Tooltip("ゴーストに気づける最大距離。カメラのFar Clipより遠くは使われない")]
+        public float GhostSightDistance = 10f;
 
         [Header("ダッシュ")]
         [Tooltip("ダッシュ中に1秒あたり減るスタミナ")]
