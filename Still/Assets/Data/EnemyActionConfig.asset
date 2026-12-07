@@ -194,6 +194,7 @@ MonoBehaviour:
       data:
         _focusDuration: 0.5
         _focusFOV: 10
+        _noZoomFearLevel: 2
     - rid: 6149760213427159326
       type: {class: TeleportAction, ns: Still.Goap, asm: Still.Goap}
       data:
@@ -206,6 +207,7 @@ MonoBehaviour:
         - _key: 19
           _value: 1
         _actionCost: 3
+        _goDownstairs: 0
     - rid: 6149760213427159408
       type: {class: GameOverEvent, ns: Still.Player, asm: Still.Player}
       data: 
@@ -237,6 +239,7 @@ MonoBehaviour:
         - _key: 19
           _value: 1
         _actionCost: 3
+        _goDownstairs: 1
     - rid: 7538373351181910093
       type: {class: MoveAction, ns: Still.Goap, asm: Still.Goap}
       data:
