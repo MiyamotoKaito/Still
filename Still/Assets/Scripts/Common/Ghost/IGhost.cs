@@ -1,9 +1,13 @@
+using UnityEngine;
+
 namespace Still.Common
 {
     ///<summary>
-    ///このコライダーがゴーストであることを示す（プレイヤーの視線判定用）
+    ///プレイヤーから見たゴースト（視線判定用）。このコンポーネントの付いたコライダーをゴーストとみなす
     ///</summary>
     public interface IGhost
     {
+        ///<summary>プレイヤーが視線を向ける先（体の中心）</summary>
+        Vector3 SightPoint { get; }
     }
 }
