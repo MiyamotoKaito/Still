@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,30 +17,40 @@ namespace Still.Player
         [SerializeField, Range(0f, 1f)] private float _lowRatio = 0.25f;
         [SerializeField] private float _hideDelay = 2f;
         [SerializeField, Range(0f, 1f)] private float _idleAlpha = 0.25f;
-        [SerializeField] private float _fadeSpeed = 2f;
+        [SerializeField, Tooltip("1秒あたりに変わる不透明度")] private float _fadeSpeed = 2f;
 
-        private float _ratio = 1f;
-        private float _lastChangedTime = float.NegativeInfinity;
+        private bool _isFull;
+        private Tween _fade;
 
         ///<summary>
         ///ゲージの残量を割合（0〜1）で表示する
         ///</summary>
         public void UpdateStamina(float ratio)
         {
-            _ratio = Mathf.Clamp01(ratio);
-            if (_ratio < 1f) _lastChangedTime = Time.unscaledTime;
+            ratio = Mathf.Clamp01(ratio);
+            if (_fill != null) _fill.anchorMax = new Vector2(ratio, _fill.anchorMax.y);
+            if (_fillImage != null) _fillImage.color = ratio <= _lowRatio ? _lowColor : _normalColor;
 
-            if (_fill != null) _fill.anchorMax = new Vector2(_ratio, _fill.anchorMax.y);
-            if (_fillImage != null) _fillImage.color = _ratio <= _lowRatio ? _lowColor : _normalColor;
+            // 走っていない間は目立たせないよう、満タンになって少し経ったら薄くする。
+            // 値は走っている間ずっと変わるので、満タンになった／減り始めた瞬間だけフェードを作り直す
+            bool isFull = ratio >= 1f;
+            if (isFull == _isFull && _fade != null) return;
+
+            _isFull = isFull;
+            FadeTo(isFull ? _idleAlpha : 1f, isFull ? _hideDelay : 0f);
         }
 
-        // 走っていない間は目立たせないよう、満タンになって少し経ったら薄くする
-        private void Update()
+        private void FadeTo(float alpha, float delay)
         {
             if (_group == null) return;
 
-            bool isIdle = _ratio >= 1f && Time.unscaledTime - _lastChangedTime > _hideDelay;
-            _group.alpha = Mathf.MoveTowards(_group.alpha, isIdle ? _idleAlpha : 1f, _fadeSpeed * Time.unscaledDeltaTime);
+            _fade?.Kill();
+            float duration = Mathf.Abs(_group.alpha - alpha) / _fadeSpeed;
+            _fade = DOTween.To(() => _group.alpha, value => _group.alpha = value, alpha, duration)
+                .SetDelay(delay)
+                .SetEase(Ease.Linear)
+                .SetUpdate(true)
+                .SetLink(gameObject);
         }
     }
 }
