@@ -14,7 +14,7 @@ namespace Still.Player
         private const int MaxFlickerMilliseconds = 140;
 
         public FearEffectContext(FearPostProcessView postProcess, FearAudioView audio, PhantomView phantom, CameraView camera,
-                                 PlayerSensorView sensor, SpotLightEntity spotLight, IPlayerAvatar player, ISanUsecase san,
+                                 PlayerSensorView sensor, SpotLightUsecase spotLight, IPlayerAvatar player, ISanUsecase san,
                                  PlayerStatusUsecase status, IAudioService audioService, IAmbientLightFlicker lightFlicker)
         {
             PostProcess = postProcess;
@@ -56,7 +56,7 @@ namespace Still.Player
         public bool IsDisposed => PostProcess == null || Audio == null || Camera == null;
 
         private readonly PlayerSensorView _sensor;
-        private readonly SpotLightEntity _spotLight;
+        private readonly SpotLightUsecase _spotLight;
 
         ///<summary>
         ///カメラの傾きを反映する
