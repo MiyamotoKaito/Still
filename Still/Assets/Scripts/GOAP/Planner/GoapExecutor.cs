@@ -124,7 +124,7 @@ namespace Still.Goap
             if (plan != null)
             {
                 _routeActions = plan;
-                Debug.Log($"[GoapExecutor] {goal.name} のプランを作成（{plan.Count}ステップ）");
+                GoapLog.Log($"[GoapExecutor] {goal.name} のプランを作成（{plan.Count}ステップ）");
                 return;
             }
 
@@ -137,7 +137,7 @@ namespace Still.Goap
             if (_currentGoal == null) return;
             if (!Evaluation.IsSatisfied(_worldStates.CurrentStates, _currentGoal.GetGoalsConditions())) return;
 
-            Debug.Log($"[GoapExecutor] ゴール {_currentGoal.name} を達成");
+            GoapLog.Log($"[GoapExecutor] ゴール {_currentGoal.name} を達成");
             UpdateGoalPriority(_currentGoal, _currentGoal.AchievedPriority);
         }
 
@@ -162,7 +162,7 @@ namespace Still.Goap
 
             if (!_isStarted || (!changed && !forcePlan)) return;
 
-            Debug.Log($"[GoapExecutor] 最優先ゴール: {next.name}（優先度{nextPriority}）");
+            GoapLog.Log($"[GoapExecutor] 最優先ゴール: {next.name}（優先度{nextPriority}）");
             Plan(next);
         }
     }
