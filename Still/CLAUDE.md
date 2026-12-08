@@ -58,7 +58,7 @@ Unity 6のコンパイラはC# 9.0です。C# 10以降の機能は使えませ�
 「状態」には2種類あり、必ず区別します。
 
 1. **モード状態**：StateMachineのState（画面やモードの遷移）
-2. **ドメイン状態**：Entity + ValueObject（データ）
+2. **ドメイン状態**：Model + ValueObject（データ）
 
 Stateはコンテナ生成後に `IStateMachine.AddState()` 等で登録します。スコープ（シーン）を寿命境界にするため、**スコープ破棄時に対応するStateを必ず解除**します（`RemoveState` 相当、または `IDisposable` 連動）。破棄済みの参照を残さないためです。
 
@@ -99,23 +99,24 @@ protected override void Configure(IContainerBuilder builder)
 
 ## 6. レイヤーとデータフロー（MVP + CQRS風）
 
-書き（Command）と読み（Query）の経路を分けます。**Entityは普通のプロパティだけを持つピュアC#にし、変更通知はそのEntityの値を参照するModelがReactivePropertyで担います**。Presenterと状態の接着面はModelの購読に一本化します。ViewだけがMonoBehaviourで、それ以外はピュアC#に保ってテスト可能にします。
+書き（Command）と読み（Query）の経路を分けます。**ドメインの状態はModelだけが持ち、VOを `ReactiveProperty` で公開します**。状態の置き場所を1つにするため、Modelの値を写すだけのEntityは作りません。Presenterと状態の接着面はModelの購読に一本化します。ViewだけがMonoBehaviourで、それ以外はピュアC#に保ってテスト可能にします。
 
 &#91;embedded content: MVP + CQRS風のデータフロー · 6レイヤー\]
 
 | レイヤー | 責務 | 実装 |
 | --- | --- | --- |
 | Controller | 入力やモード遷移要求を受け、CommandとしてUsecaseを呼ぶ。StateMachineの遷移もここから命令する。Queryは持たない | ピュアC# |
-| Usecase | ルールと計算を実行してEntityを更新し、対応するModelへ反映させる。契約はCommonの `I<Feature>Usecase` | ピュアC# |
-| Entity | IDで同一性を持ち、複数のVOを普通のプロパティで束ねる。R3に依存せず、変更通知も持たない | ピュアC# |
-| Model | Entityの値を参照し、`ReactiveProperty<VO>` 等で公開する。Entity更新後の反映を受けて値を差し替え、購読側へ通知する | ピュアC# + R3 |
+| Usecase | ルールと計算を実行し、Modelの値を差し替える。契約はCommonの `I<Feature>Usecase` | ピュアC# |
+| Model | ドメインの状態の唯一の置き場所。VOを `ReadOnlyReactiveProperty<VO>` 等で公開し、変更を購読側へ通知する。書き込みメソッドは `internal` にする | ピュアC# + R3 |
 | ValueObject | 不変・値等価。生成時にバリデーションする（7章） | ピュアC# |
 | Presenter | Modelを購読してViewへ反映する。Viewの生入力はControllerへ中継する | ピュアC# |
 | View | 表示と入力受けのみ。ロジックを持たない。Commonの `I<Feature>View` として登録 | MonoBehaviour |
 
-EntityとModelは、適切なスコープに1対1でSingleton登録します。Entityを書き換えるのはUsecaseだけ、Modelを購読するのはPresenterだけ、という向きを守ります。
+Modelは適切なスコープにSingleton登録します。Modelを書き換えるのはUsecaseだけ、購読するのはPresenterだけ、という向きを守ります。書き込みメソッドを `internal` にして、所有モジュールの外からは書けないようにasmdefの境界で強制します。
 
-## 7. ValueObject / Entity / 複数インスタンス / セーブ
+R3はUnityに依存しないピュアC#のライブラリなので、ModelでUnityEngineの型を使わなければテスト可能なままです。どこから値が変わっても（入力・AI・毎フレーム処理・Usecase内の連鎖）、Usecaseが必ずModelに書くので通知を取りこぼしません。
+
+## 7. ValueObject / Model / 複数インスタンス / セーブ
 
 ### ValueObject
 
@@ -169,30 +170,24 @@ namespace Common
 
 種類は、数が少なく固定なら `enum ItemType`、SOを足すだけで増やしたいなら `ItemId`（stringやintを包むVO）+ 10章のカタログ方式にします。
 
-### Entity
+### Model
 
-EntityはIDで同一性を持ち、VOを差し替えて状態遷移します。値は普通のプロパティで持ち、R3には依存しません。変更の通知は、そのEntityを参照するModelの役割です（6章）。
+ModelはVOを差し替えて状態遷移します。値は `ReactiveProperty` で持ち、差し替えるとそのまま購読側へ通知されます。`ReactiveProperty` は同じ値を入れても通知しないので、VOは `IEquatable<T>` を必ず実装します。
 
 ### 実行時に複数生成するもの
 
-棚・敵・NPCのように同じ種類が実行時に複数存在するものは、個々をDI登録しません。**一覧そのものを1つのEntityにして**、上位スコープにSingletonで登録します。Repository層は作りません。
+棚・敵・NPCのように同じ種類が実行時に複数存在するものは、個々をDI登録しません。**一覧そのものを1つのModelにして**、上位スコープにSingletonで登録します。Repository層は作りません。
 
 ```csharp
-// Entity：普通のコレクションで値を持つ
-public sealed class ShelvesEntity
-{
-    public IReadOnlyDictionary<ShelfId, ItemCount> Stocks => _stocks;
-
-    private readonly Dictionary<ShelfId, ItemCount> _stocks = new();
-}
-
-// Model：Entityの値を参照して通知する
+// Model：一覧の状態を持ち、変更を通知する
 // R3本体にはReactiveDictionaryが無いため、ObservableCollections（+ ObservableCollections.R3）を使う
 public sealed class ShelvesModel
 {
     public IReadOnlyObservableDictionary<ShelfId, ItemCount> Stocks => _stocks;
 
     private readonly ObservableDictionary<ShelfId, ItemCount> _stocks = new();
+
+    internal void SetStock(ShelfId id, ItemCount stock) => _stocks[id] = stock;
 }
 ```
 
@@ -200,7 +195,7 @@ ViewはFactory（`IObjectResolver.Instantiate` 等）で生成し、自分のID�
 
 ### セーブ
 
-DTOは挟まず、VO・Entityの状態を直接シリアライズします。
+DTOは挟まず、ModelからVOを取り出して直接シリアライズします（`ReactiveProperty` そのものはシリアライズしない）。
 
 - Unity標準の `JsonUtility` はプロパティや読み取り専用の型を扱えないため使わない。コンストラクタ経由で復元できるシリアライザ（Newtonsoft.Json、MemoryPack等）を使う。
 - VOの形を変えると古いセーブが読めなくなる。公開後に形を変える場合は、バージョン番号を持たせて移行処理を書く。
@@ -212,15 +207,15 @@ DTOは挟まず、VO・Entityの状態を直接シリアライズします。
 - VContainerの `ITickable` を実装したピュアC#のクラスが、対象全体のロジックをまとめて回す。Viewは移動やアニメーションだけを担当する。
 - ビヘイビアツリーやステートマシンでAIを組む場合も、この位置に置く。
 
-Tweenなどで遅れて反映される演出は、**論理の状態と見た目の状態を分けます**。Entityは論理値を即座に更新し、Viewは「表示中の値」を別に持って、演出の完了時に追いつかせます。両者を同じものとして扱うと、「数値は変わったのに見た目がまだ」「演出中のものを別の処理が掴む」といったズレが起きます。
+Tweenなどで遅れて反映される演出は、**論理の状態と見た目の状態を分けます**。Modelは論理値を即座に更新し、Viewは「表示中の値」を別に持って、演出の完了時に追いつかせます。両者を同じものとして扱うと、「数値は変わったのに見た目がまだ」「演出中のものを別の処理が掴む」といったズレが起きます。
 
 ## 9. モジュール跨ぎの連携
 
-機能モジュールは直接参照できないので、Commonの契約と共有Entity / Usecaseで繋ぎます。Pub/Subのイベント配信ライブラリ（MessagePipe等）は使いません。
+機能モジュールは直接参照できないので、Commonの契約と共有Model / Usecaseで繋ぎます。Pub/Subのイベント配信ライブラリ（MessagePipe等）は使いません。
 
-### Common契約 + 共有Entity / Usecase
+### Common契約 + 共有Model / Usecase
 
-- 共有データは上位スコープ（Root / InGame）にEntityとそのModelを1つずつ登録し、関係するモジュールが同じEntityをDIで受け取る。例：`<Shared>Entity` を機能Aが書き込み、機能BのPresenterが対応するModelを購読して表示する。
+- 共有データは上位スコープ（Root / InGame）にModelを1つ登録し、関係するモジュールが同じModelをDIで受け取る。書き込みは所有モジュールのUsecase経由にする。例：`<Shared>Model` を機能AのUsecaseが書き込み、機能BのPresenterが購読して表示する。
 - 操作を渡したい場合は、CommonにUsecaseのinterfaceを定義する。所有モジュールが実装・登録し、呼ぶ側はinterfaceをDIで受けて同期呼び出しする。例：`I<Shared>Usecase { void Apply(<VO> value); }` を機能Bが実装し、機能Aが注入して呼ぶ。両者はCommonしか知らない。
 - 同期的で明示的なので、呼び出し元と処理の流れを追いやすい。
 
@@ -229,7 +224,7 @@ Tweenなどで遅れて反映される演出は、**論理の状態と見た目�
 | 連携の種類 | 手段 |
 | --- | --- |
 | モジュール内の状態ストリーム | R3 |
-| 跨ぎの操作・共有データ | Commonの共有Entity / Usecase |
+| 跨ぎの操作・共有データ | Commonの共有Model / Usecase |
 
 ## 10. SerializeFieldにinterfaceが入らない制約への対処
 
