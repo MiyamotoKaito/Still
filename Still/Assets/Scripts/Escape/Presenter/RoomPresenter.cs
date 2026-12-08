@@ -1,34 +1,39 @@
 using System;
 using System.Collections.Generic;
-using Still.Common;
 using Still.Utility;
 using VContainer.Unity;
 
 namespace Still.Escape
 {
     ///<summary>
-    ///プレイヤーが部屋にいるかをワールドステートへ伝える
+    ///部屋のトリガーの出入りをControllerへ中継する
     ///</summary>
     public sealed class RoomPresenter : IInitializable, IDisposable
     {
-        public RoomPresenter(SceneComponentList<Room> rooms, IWorldStates worldStates)
+        public RoomPresenter(SceneComponentList<Room> rooms, RoomController controller)
         {
             _rooms = rooms.Items;
-            _worldStates = worldStates;
+            _controller = controller;
         }
 
         private readonly IReadOnlyList<Room> _rooms;
-        private readonly IWorldStates _worldStates;
+        private readonly RoomController _controller;
+        private readonly List<(Room Room, Action Entered, Action Exited)> _handlers = new();
 
         ///<summary>
         ///購読を始める
         ///</summary>
         public void Initialize()
         {
-            foreach (var room in _rooms)
+            // 部屋の番号はSceneComponentListの並び順。Entity側も同じ一覧から作っている
+            for (int i = 0; i < _rooms.Count; i++)
             {
-                room.OnPlayerEntered += HandleEntered;
-                room.OnPlayerExited += HandleExited;
+                var index = i;
+                Action entered = () => _controller.Enter(index);
+                Action exited = () => _controller.Exit(index);
+                _rooms[i].OnPlayerEntered += entered;
+                _rooms[i].OnPlayerExited += exited;
+                _handlers.Add((_rooms[i], entered, exited));
             }
         }
 
@@ -37,16 +42,13 @@ namespace Still.Escape
         ///</summary>
         public void Dispose()
         {
-            foreach (var room in _rooms)
+            foreach (var (room, entered, exited) in _handlers)
             {
                 if (room == null) continue;
-                room.OnPlayerEntered -= HandleEntered;
-                room.OnPlayerExited -= HandleExited;
+                room.OnPlayerEntered -= entered;
+                room.OnPlayerExited -= exited;
             }
+            _handlers.Clear();
         }
-
-        private void HandleEntered() => _worldStates.ModifyState(WorldStateType.InTheRoom, 1);
-
-        private void HandleExited() => _worldStates.ModifyState(WorldStateType.InTheRoom, 0);
     }
 }
