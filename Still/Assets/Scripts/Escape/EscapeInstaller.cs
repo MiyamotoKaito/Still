@@ -29,18 +29,14 @@ namespace Still.Escape
             builder.RegisterSceneComponents<LightSwitch>();
             builder.RegisterSceneComponents<Room>();
 
-            // シーンに並べた物の数と変わらない情報はViewから読み取ってEntityへ渡し、番号はViewの一覧と同じ並びにする
-            builder.Register(r => new MissionEntity(r.Resolve<SceneComponentList<MissionTargetView>>().Items
+            // シーンに並べた物の数と変わらない情報はViewから読み取ってModelへ渡し、番号はViewの一覧と同じ並びにする
+            builder.Register(r => new MissionModel(r.Resolve<SceneComponentList<MissionTargetView>>().Items
                 .Select(view => new MissionTargetSpec(view.Id, view.IsConsumable, view.IsToggle)).ToArray()), Lifetime.Singleton);
-            builder.Register(r => new DoorEntity(r.Resolve<SceneComponentList<DoorView>>().Items.Count), Lifetime.Singleton);
-            builder.Register(r => new LightSwitchEntity(r.Resolve<SceneComponentList<LightSwitch>>().Items
+            builder.Register(r => new DoorModel(r.Resolve<SceneComponentList<DoorView>>().Items.Count), Lifetime.Singleton);
+            builder.Register(r => new LightSwitchModel(r.Resolve<SceneComponentList<LightSwitch>>().Items
                 .Select(view => new LightSwitchSpec(view.SwitchId, view.transform)).ToArray()), Lifetime.Singleton);
-            builder.Register(r => new RoomEntity(r.Resolve<SceneComponentList<Room>>().Items
+            builder.Register(r => new RoomModel(r.Resolve<SceneComponentList<Room>>().Items
                 .Select(view => view.Door).ToArray()), Lifetime.Singleton);
-
-            builder.Register<MissionModel>(Lifetime.Singleton);
-            builder.Register<DoorModel>(Lifetime.Singleton);
-            builder.Register<LightSwitchModel>(Lifetime.Singleton);
 
             builder.Register<MissionUsecase>(Lifetime.Singleton);
             builder.Register<DoorUsecase>(Lifetime.Singleton);
