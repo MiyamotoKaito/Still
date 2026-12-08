@@ -1,26 +1,18 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
-using Cysharp.Threading.Tasks;
 using Still.Common;
-using Still.Utility;
 using UnityEngine;
 
 namespace Still.Escape
 {
     ///<summary>
-    ///ミッションのルール（ステージの進行・目標の判定・効果の実行・脱出と階移動）
+    ///ミッションのルール（ステージの進行・目標の判定・効果の実行・チェックポイント）
     ///</summary>
+    // 暗転・エンディング・階移動・モード遷移のような命令はMissionControllerが持つ
     public sealed class MissionUsecase : IMissionEffectContext, IMissionContext
     {
-        private const float EscapeFadeSeconds = 2f;
-        private const float EndingRevealSeconds = 0.5f;
-        private const float TravelFadeSeconds = 0.6f;
-
-        public MissionUsecase(MissionConfig config, MissionEntity entity, MissionModel model, SceneComponentList<LightSwitch> lightSwitches,
-                              IWorldStates worldStates, IAudioService audio, ISanUsecase san,
-                              IPlayerAvatar player, IScreenFader fader, IStateMachine stateMachine,
-                              IGhostAi ghost, EndingView ending)
+        public MissionUsecase(MissionConfig config, MissionEntity entity, MissionModel model, LightSwitchUsecase lightSwitches,
+                              IWorldStates worldStates, IAudioService audio, ISanUsecase san, ICheckpoint checkpoint)
         {
             _config = config;
             _entity = entity;
@@ -29,11 +21,7 @@ namespace Still.Escape
             _worldStates = worldStates;
             _audio = audio;
             _san = san;
-            _player = player;
-            _fader = fader;
-            _stateMachine = stateMachine;
-            _ghost = ghost;
-            _ending = ending;
+            _checkpoint = checkpoint;
         }
 
         ///<summary>全ステージを終えたか</summary>
@@ -46,15 +34,11 @@ namespace Still.Escape
         private readonly MissionConfig _config;
         private readonly MissionEntity _entity;
         private readonly MissionModel _model;
-        private readonly SceneComponentList<LightSwitch> _lightSwitches;
+        private readonly LightSwitchUsecase _lightSwitches;
         private readonly IWorldStates _worldStates;
         private readonly IAudioService _audio;
         private readonly ISanUsecase _san;
-        private readonly IPlayerAvatar _player;
-        private readonly IScreenFader _fader;
-        private readonly IStateMachine _stateMachine;
-        private readonly IGhostAi _ghost;
-        private readonly EndingView _ending;
+        private readonly ICheckpoint _checkpoint;
 
         ///<summary>
         ///最初のステージから始める
@@ -65,33 +49,26 @@ namespace Still.Escape
         }
 
         ///<summary>
-        ///調べたことをいまのステージの目標へ渡す。間違えたらペナルティを与える
+        ///調べる物を調べる。目標の判定をして、使えるなら使った状態にする
         ///</summary>
-        public InteractOutcomeType HandleInteract(TargetId target)
+        public InteractOutcomeType InteractTarget(int index)
         {
-            if (IsCleared) return InteractOutcomeType.Ignored;
+            var target = _entity.GetTarget(index);
+            if (target.IsConsumable && _entity.IsUsed(index)) return InteractOutcomeType.Ignored;
 
-            var result = InteractOutcomeType.Ignored;
-            foreach (var tracker in _entity.Trackers)
-            {
-                var outcome = tracker.HandleInteract(target);
-                if (outcome.OutcomeType == InteractOutcomeType.Ignored) continue;
+            var outcome = HandleInteract(target.Id);
+            // 拾う物などは、いまの目標に関係ないときは使わずに残しておく
+            if (target.IsConsumable && outcome != InteractOutcomeType.Progressed) return outcome;
 
-                if (outcome.OutcomeType == InteractOutcomeType.Mistake)
-                {
-                    _san.Damage(outcome.SanDamage);
-                    if (!string.IsNullOrEmpty(outcome.MistakeSe)) _audio.PlaySe(outcome.MistakeSe);
-                }
-                // 同じ物が複数の目標に関わる場合は「進んだ」を優先して返す
-                if (result != InteractOutcomeType.Progressed) result = outcome.OutcomeType;
-            }
-
-            if (result == InteractOutcomeType.Ignored) return result;
-
-            _model.NotifyProgressChanged();
-            CompleteStageIfDone();
-            return result;
+            _entity.UseTarget(index);
+            _model.NotifyTargetUsed(index);
+            return outcome;
         }
+
+        ///<summary>
+        ///調べる物が使用中か（切り替え式なら現在の状態）
+        ///</summary>
+        public bool IsTargetActive(int index) => _entity.IsActive(index);
 
         ///<summary>
         ///時間で進む目標（儀式）を更新する
@@ -110,9 +87,9 @@ namespace Still.Escape
         }
 
         ///<summary>
-        ///切り替え式の物が動いているかを記録する
+        ///捕まったときに戻る位置を保存する
         ///</summary>
-        public void ReportTargetActive(TargetId target, bool isActive) => _entity.SetTargetActive(target, isActive);
+        public void SaveCheckpoint(Vector3 position) => _checkpoint.Save(position);
 
         ///<summary>
         ///ドアを開けられるか
@@ -123,38 +100,6 @@ namespace Still.Escape
         ///開けると脱出になるドアか
         ///</summary>
         public bool IsExit(TargetId door) => door.Value == _config.ExitDoorId;
-
-        ///<summary>
-        ///暗転してエンディングを流し、タイトルへ戻る
-        ///</summary>
-        public async UniTask EscapeAsync(CancellationToken ct)
-        {
-            _player.LockInput();
-            // エンディング中に捕まってチェックポイントへ戻されないよう、ゴーストを止めておく
-            _ghost.Stop();
-            await _fader.FadeOutAsync(EscapeFadeSeconds, ct);
-
-            // エンディングは黒い画面から始まるので、暗転を解いても見た目は黒のまま切り替わる
-            var ending = _ending.PlayAsync(ct);
-            await _fader.FadeInAsync(EndingRevealSeconds, ct);
-            await ending;
-
-            // エンディングの最後の黒画面のまま、タイトルへ切り替わるまで暗転で覆っておく
-            _fader.SetBlack();
-            await _stateMachine.ChangeStateAsync(GameModeType.Title);
-        }
-
-        ///<summary>
-        ///暗転して別の階へ移動する
-        ///</summary>
-        public async UniTask TravelAsync(Transform destination, CancellationToken ct)
-        {
-            _player.LockInput();
-            await _fader.FadeOutAsync(TravelFadeSeconds, ct);
-            _player.Warp(destination.position);
-            await _fader.FadeInAsync(TravelFadeSeconds, ct);
-            _player.UnlockInput();
-        }
 
         ///<summary>
         ///ドアを開けられるようにする
@@ -182,12 +127,39 @@ namespace Still.Escape
         ///<summary>
         ///切り替え式の物が動いているか
         ///</summary>
-        public bool IsTargetActive(TargetId target) => _entity.IsTargetActive(target);
+        public bool IsTargetActive(TargetId target) => _entity.IsToggleTargetActive(target);
 
         ///<summary>
         ///指定した照明スイッチが点いているか
         ///</summary>
-        public bool IsLightOn(TargetId lightSwitch) => _lightSwitches.Items.Any(s => s.SwitchId == lightSwitch.Value && s.IsOn);
+        public bool IsLightOn(TargetId lightSwitch) => _lightSwitches.IsOn(lightSwitch.Value);
+
+        // 調べたことをいまのステージの目標へ渡す。間違えたらペナルティを与える
+        private InteractOutcomeType HandleInteract(TargetId target)
+        {
+            if (IsCleared) return InteractOutcomeType.Ignored;
+
+            var result = InteractOutcomeType.Ignored;
+            foreach (var tracker in _entity.Trackers)
+            {
+                var outcome = tracker.HandleInteract(target);
+                if (outcome.OutcomeType == InteractOutcomeType.Ignored) continue;
+
+                if (outcome.OutcomeType == InteractOutcomeType.Mistake)
+                {
+                    _san.Damage(outcome.SanDamage);
+                    if (!string.IsNullOrEmpty(outcome.MistakeSe)) _audio.PlaySe(outcome.MistakeSe);
+                }
+                // 同じ物が複数の目標に関わる場合は「進んだ」を優先して返す
+                if (result != InteractOutcomeType.Progressed) result = outcome.OutcomeType;
+            }
+
+            if (result == InteractOutcomeType.Ignored) return result;
+
+            _model.NotifyProgressChanged();
+            CompleteStageIfDone();
+            return result;
+        }
 
         private void SetStage(int stageIndex, IReadOnlyList<IObjectiveTracker> trackers)
         {
