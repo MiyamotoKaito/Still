@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
-using Cysharp.Threading.Tasks;
 using R3;
 using Still.Common;
 using Still.Utility;
@@ -12,55 +10,61 @@ using VContainer.Unity;
 namespace Still.Escape
 {
     ///<summary>
-    ///調べる物と鍵付きドアの入力をUsecaseへ渡し、ミッションの進み具合を画面へ反映する
+    ///ミッションの進み具合を画面へ反映し、調べる物と鍵付きドアの入力をControllerへ中継する
     ///</summary>
-    public sealed class MissionPresenter : IInitializable, IStartable, IDisposable
+    public sealed class MissionPresenter : IInitializable, IDisposable
     {
-        public MissionPresenter(MissionModel model, MissionUsecase usecase,
-                                SceneComponentList<MissionTargetView> targets, SceneComponentList<LockedDoor> doors,
-                                EscapeChecklistView checklist, IPlayerAvatar player, ICheckpoint checkpoint,
-                                IAudioService audio, IObjectResolver resolver)
+        public MissionPresenter(MissionModel model, MissionUsecase usecase, MissionController controller,
+                                SceneComponentList<MissionTargetView> targets, SceneComponentList<DoorView> doors,
+                                EscapeChecklistView checklist, IAudioService audio, IObjectResolver resolver)
         {
             _model = model;
             _usecase = usecase;
+            _controller = controller;
             _targets = targets.Items;
             _doors = doors.Items;
             _checklist = checklist;
-            _player = player;
-            _checkpoint = checkpoint;
             _audio = audio;
             _resolver = resolver;
         }
 
         private readonly MissionModel _model;
         private readonly MissionUsecase _usecase;
+        private readonly MissionController _controller;
         private readonly IReadOnlyList<MissionTargetView> _targets;
-        private readonly IReadOnlyList<LockedDoor> _doors;
+        private readonly IReadOnlyList<DoorView> _doors;
         private readonly EscapeChecklistView _checklist;
-        private readonly IPlayerAvatar _player;
-        private readonly ICheckpoint _checkpoint;
         private readonly IAudioService _audio;
         private readonly IObjectResolver _resolver;
+        private readonly List<(MissionTargetView Target, Action Handler)> _targetHandlers = new();
         private readonly List<(LockedDoor Door, Action Handler)> _doorHandlers = new();
         private readonly CompositeDisposable _disposables = new();
-        private readonly CancellationTokenSource _cts = new();
 
         ///<summary>
         ///入力と状態の購読を始める
         ///</summary>
         public void Initialize()
         {
-            foreach (var target in _targets)
+            // 調べる物とドアの番号はSceneComponentListの並び順。Entity側も同じ一覧から作っている
+            for (int i = 0; i < _targets.Count; i++)
             {
+                var index = i;
+                var target = _targets[i];
                 // 演出はSerializeReferenceの値なのでコンテナが生成できず、ここで注入する
                 if (target.UseEvent != null) _resolver.Inject(target.UseEvent);
                 target.ResetState();
-                target.OnInteracted += HandleTarget;
+
+                Action handler = () => _controller.InteractTarget(index);
+                target.OnInteracted += handler;
+                _targetHandlers.Add((target, handler));
             }
 
-            foreach (var door in _doors)
+            for (int i = 0; i < _doors.Count; i++)
             {
-                Action handler = () => HandleDoor(door);
+                if (_doors[i] is not LockedDoor door) continue;
+
+                var index = i;
+                Action handler = () => _controller.InteractLockedDoor(index, door.Id, door.WarpDestination);
                 door.OnInteracted += handler;
                 _doorHandlers.Add((door, handler));
                 door.SetLocked(!_usecase.IsDoorUnlocked(door.Id));
@@ -69,15 +73,7 @@ namespace Still.Escape
             _model.OnProgressChanged.Subscribe(_ => RefreshChecklist()).AddTo(_disposables);
             _model.OnDoorUnlocked.Subscribe(UnlockDoorViews).AddTo(_disposables);
             _model.OnTargetRevealed.Subscribe(RevealTargetViews).AddTo(_disposables);
-        }
-
-        ///<summary>
-        ///開始位置を最初のチェックポイントにしてミッションを始める
-        ///</summary>
-        public void Start()
-        {
-            _checkpoint.Save(_player.Transform.position);
-            _usecase.Begin();
+            _model.OnTargetUsed.Subscribe(ShowTargetUsed).AddTo(_disposables);
         }
 
         ///<summary>
@@ -85,34 +81,25 @@ namespace Still.Escape
         ///</summary>
         public void Dispose()
         {
-            foreach (var target in _targets)
+            foreach (var (target, handler) in _targetHandlers)
             {
-                if (target != null) target.OnInteracted -= HandleTarget;
+                if (target != null) target.OnInteracted -= handler;
             }
             foreach (var (door, handler) in _doorHandlers)
             {
                 if (door != null) door.OnInteracted -= handler;
             }
+            _targetHandlers.Clear();
+            _doorHandlers.Clear();
             _disposables.Dispose();
-            _cts.Cancel();
-            _cts.Dispose();
         }
 
-        private void HandleTarget(MissionTargetView target)
+        private void ShowTargetUsed(int index)
         {
-            var outcome = _usecase.HandleInteract(target.Id);
-            // 拾う物などは、いまの目標に関係ないときは使わずに残しておく
-            if (target.IsConsumable && outcome != InteractOutcomeType.Progressed) return;
+            var target = _targets[index];
+            bool isActive = _usecase.IsTargetActive(index);
+            target.ShowUsed(isActive);
 
-            target.Use();
-            PlayUseFeedback(target);
-            _usecase.ReportTargetActive(target.Id, target.IsToggle && target.IsActive);
-
-            if (outcome == InteractOutcomeType.Progressed) _checkpoint.Save(_player.Transform.position);
-        }
-
-        private void PlayUseFeedback(MissionTargetView target)
-        {
             if (!string.IsNullOrEmpty(target.UseSe))
             {
                 if (target.AudioSource != null) _audio.PlaySe(target.UseSe, target.AudioSource);
@@ -121,35 +108,19 @@ namespace Still.Escape
 
             if (!string.IsNullOrEmpty(target.UseBgm) && target.AudioSource != null)
             {
-                if (target.IsActive) _audio.PlayBgm(target.UseBgm, target.AudioSource);
+                if (isActive) _audio.PlayBgm(target.UseBgm, target.AudioSource);
                 else _audio.Stop(target.AudioSource);
             }
 
-            if (target.IsActive) target.UseEvent?.Play();
-        }
-
-        private void HandleDoor(LockedDoor door)
-        {
-            if (!_usecase.IsDoorUnlocked(door.Id))
-            {
-                _audio.PlaySe("KeyLocked");
-                return;
-            }
-
-            _audio.PlaySe("DoorOpen");
-            if (door.WarpDestination != null)
-            {
-                _usecase.TravelAsync(door.WarpDestination, _cts.Token).Forget();
-                return;
-            }
-
-            door.Toggle();
-            if (_usecase.IsExit(door.Id)) _usecase.EscapeAsync(_cts.Token).Forget();
+            if (isActive) target.UseEvent?.Play();
         }
 
         private void UnlockDoorViews(TargetId id)
         {
-            foreach (var door in _doors.Where(d => d.Id == id)) door.SetLocked(false);
+            foreach (var view in _doors)
+            {
+                if (view is LockedDoor door && door.Id == id) door.SetLocked(false);
+            }
         }
 
         private void RevealTargetViews(TargetId id)
