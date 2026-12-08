@@ -15,7 +15,7 @@ namespace Still.Escape
         [SerializeField] protected TextMeshProUGUI _text;
 
         private Animator _animator;
-        // 表示用の写し。開閉状態の正はDoorEntity
+        // 表示用の写し。開閉状態の正はDoorModel
         private bool _isOpen;
 
         ///<summary>
