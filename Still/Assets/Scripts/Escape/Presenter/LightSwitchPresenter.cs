@@ -1,36 +1,45 @@
 using System;
 using System.Collections.Generic;
+using R3;
 using Still.Utility;
 using VContainer.Unity;
 
 namespace Still.Escape
 {
     ///<summary>
-    ///プレイヤーが調べた照明スイッチを切り替える
+    ///点灯状態をスイッチの見た目へ反映し、調べる入力をControllerへ中継する
     ///</summary>
     public sealed class LightSwitchPresenter : IInitializable, IDisposable
     {
-        public LightSwitchPresenter(SceneComponentList<LightSwitch> lightSwitches, LightSwitchUsecase usecase)
+        public LightSwitchPresenter(SceneComponentList<LightSwitch> lightSwitches, LightSwitchModel model, LightSwitchController controller)
         {
             _lightSwitches = lightSwitches.Items;
-            _usecase = usecase;
+            _model = model;
+            _controller = controller;
         }
 
         private readonly IReadOnlyList<LightSwitch> _lightSwitches;
-        private readonly LightSwitchUsecase _usecase;
+        private readonly LightSwitchModel _model;
+        private readonly LightSwitchController _controller;
         private readonly List<(LightSwitch LightSwitch, Action Handler)> _handlers = new();
+        private readonly CompositeDisposable _disposables = new();
 
         ///<summary>
-        ///全スイッチを消灯して購読を始める
+        ///購読を始める
         ///</summary>
         public void Initialize()
         {
-            _usecase.TurnOffAll();
-            foreach (var lightSwitch in _lightSwitches)
+            // スイッチの番号はSceneComponentListの並び順。Entity側も同じ一覧から作っている
+            for (int i = 0; i < _lightSwitches.Count; i++)
             {
-                Action handler = () => _usecase.Toggle(lightSwitch);
-                lightSwitch.OnInteracted += handler;
-                _handlers.Add((lightSwitch, handler));
+                var index = i;
+                var view = _lightSwitches[i];
+
+                Action handler = () => _controller.Toggle(index);
+                view.OnInteracted += handler;
+                _handlers.Add((view, handler));
+
+                _model.IsOn(index).Subscribe(view.SetOn).AddTo(_disposables);
             }
         }
 
@@ -44,6 +53,7 @@ namespace Still.Escape
                 if (lightSwitch != null) lightSwitch.OnInteracted -= handler;
             }
             _handlers.Clear();
+            _disposables.Dispose();
         }
     }
 }
