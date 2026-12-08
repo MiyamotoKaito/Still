@@ -11,7 +11,7 @@ namespace Still.Goap
     public class TurnOffLightAction : ActionBase
     {
         private ILightSwitchUsecase _lightSwitches;
-        private ILightSwitch _target;
+        private int _targetIndex = -1;
 
         ///<summary>
         ///依存を受け取る
@@ -27,20 +27,20 @@ namespace Still.Goap
         ///</summary>
         public override bool Perform(IAgentController agent)
         {
-            if (_target != null && _target.IsOn) _lightSwitches.Toggle(_target);
+            if (_targetIndex >= 0 && _lightSwitches.IsOn(_targetIndex)) _lightSwitches.Toggle(_targetIndex);
             return true;
         }
 
         ///<summary>
-        ///ターゲットのTransformに対応するスイッチを探す
+        ///ターゲットの目印に対応するスイッチを探す
         ///</summary>
         public override void SetTarget(IAgentController agent)
         {
-            _target = null;
-            foreach (var lightSwitch in _lightSwitches.LightSwitches)
+            _targetIndex = -1;
+            for (int i = 0; i < _lightSwitches.Count; i++)
             {
-                if (lightSwitch.Transform != agent.CurrentTarget) continue;
-                _target = lightSwitch;
+                if (_lightSwitches.GetLocation(i) != agent.CurrentTarget) continue;
+                _targetIndex = i;
                 return;
             }
         }
