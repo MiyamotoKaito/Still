@@ -6,25 +6,25 @@ using Still.Common;
 namespace Still.Player
 {
     ///<summary>
-    ///ゲームオーバーにして、暗転してタイトルへ戻す
+    ///ゲームオーバーにして、砂嵐を出してタイトルへ戻す
     ///</summary>
-    // SAN値の購読はGameOverPresenterに任せ、ここは命令（暗転とモード遷移）だけを持つ
+    // SAN値の購読はGameOverPresenterに任せ、ここは命令（砂嵐とモード遷移）だけを持つ
     public sealed class GameOverController : IDisposable
     {
-        private const float FadeSeconds = 2f;
-        private const int WaitAfterFadeMilliseconds = 500;
+        // ゆっくり暗転すると捕まった感じが出ないので、即座に砂嵐で映像が途切れたように見せる
+        private const int NoiseMilliseconds = 1500;
 
-        public GameOverController(IPlayerAvatar avatar, IScreenFader fader, IStateMachine stateMachine)
+        public GameOverController(IPlayerAvatar avatar, IScreenNoise noise, IStateMachine stateMachine)
         {
             _avatar = avatar;
-            _fader = fader;
+            _noise = noise;
             _stateMachine = stateMachine;
         }
 
         private bool _isGameOver;
 
         private readonly IPlayerAvatar _avatar;
-        private readonly IScreenFader _fader;
+        private readonly IScreenNoise _noise;
         private readonly IStateMachine _stateMachine;
         private readonly CancellationTokenSource _cts = new();
 
@@ -33,7 +33,7 @@ namespace Still.Player
         ///</summary>
         public void GameOver()
         {
-            // 暗転中にもう一度呼ばれてタイトルへの遷移が重ならないようにする
+            // 演出中にもう一度呼ばれてタイトルへの遷移が重ならないようにする
             if (_isGameOver) return;
             _isGameOver = true;
             GameOverAsync(_cts.Token).Forget();
@@ -51,8 +51,8 @@ namespace Still.Player
         private async UniTaskVoid GameOverAsync(CancellationToken ct)
         {
             _avatar.LockInput();
-            await _fader.FadeOutAsync(FadeSeconds, ct);
-            await UniTask.Delay(WaitAfterFadeMilliseconds, cancellationToken: ct);
+            _noise.Show();
+            await UniTask.Delay(NoiseMilliseconds, cancellationToken: ct);
             await _stateMachine.ChangeStateAsync(GameModeType.Title);
         }
     }
