@@ -8,13 +8,13 @@ namespace Still.Escape
     ///</summary>
     public sealed class RoomUsecase : IRoomQuery
     {
-        public RoomUsecase(RoomEntity entity, IWorldStates worldStates)
+        public RoomUsecase(RoomModel model, IWorldStates worldStates)
         {
-            _entity = entity;
+            _model = model;
             _worldStates = worldStates;
         }
 
-        private readonly RoomEntity _entity;
+        private readonly RoomModel _model;
         private readonly IWorldStates _worldStates;
 
         ///<summary>
@@ -32,10 +32,10 @@ namespace Still.Escape
         ///</summary>
         public bool TryGetOccupiedRoomDoor(out Transform door)
         {
-            for (int i = 0; i < _entity.Count; i++)
+            for (int i = 0; i < _model.Count; i++)
             {
-                if (!_entity.IsInside(i)) continue;
-                door = _entity.GetDoor(i);
+                if (!_model.IsInside(i)) continue;
+                door = _model.GetDoor(i);
                 return true;
             }
             door = null;
@@ -44,9 +44,9 @@ namespace Still.Escape
 
         private void SetInside(int index, bool isInside)
         {
-            _entity.SetInside(index, isInside);
+            _model.SetInside(index, isInside);
             // 部屋の境目で出入りが前後しても、どこかの部屋にいる間は1のままにする
-            _worldStates.ModifyState(WorldStateType.InTheRoom, _entity.IsInAnyRoom() ? 1 : 0);
+            _worldStates.ModifyState(WorldStateType.InTheRoom, _model.IsInAnyRoom() ? 1 : 0);
         }
     }
 }
