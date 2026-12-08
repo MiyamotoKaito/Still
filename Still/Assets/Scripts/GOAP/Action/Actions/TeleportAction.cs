@@ -14,9 +14,6 @@ namespace Still.Goap
     {
         private const int FirstFloor = 0;
 
-        [SerializeField, Tooltip("2階以上にいたときは、プレイヤーの階ではなく1階の地点へ移る（捕まえた後に使う）")]
-        private bool _goDownstairs;
-
         private TeleportPoints _teleportPoints;
         private IPlayerAvatar _player;
         private Vector3 _farthestPos;
@@ -44,15 +41,12 @@ namespace Still.Goap
         }
 
         ///<summary>
-        ///移る階の地点のうち、プレイヤーからXZ平面のマンハッタン距離で最も遠い地点を選ぶ
+        ///1階の地点のうち、プレイヤーからXZ平面のマンハッタン距離で最も遠い地点を選ぶ
         ///</summary>
         public override void SetTarget(IAgentController agent)
         {
-            // 別の階へ飛ぶとプレイヤーとの関わりが切れるので、通常はプレイヤーと同じ階の地点から選ぶ
-            int floor = agent.Config.FloorOf(_player.Transform.position);
-            if (_goDownstairs && agent.Config.FloorOf(agent.Position) > FirstFloor) floor = FirstFloor;
-
-            var candidates = _teleportPoints.Points.Where(p => agent.Config.FloorOf(p.position) == floor).ToList();
+            // 2階は地点が少なくプレイヤーのすぐ近くに出て理不尽だったので、ゴーストは1階にしか出ない
+            var candidates = _teleportPoints.Points.Where(p => agent.Config.FloorOf(p.position) == FirstFloor).ToList();
             if (candidates.Count == 0) candidates = _teleportPoints.Points.ToList();
 
             // 以前はゴーストから遠い地点を選んでいたため、捕まえた後はチェックポイントへ戻ったプレイヤーの近くに出ることがあった
