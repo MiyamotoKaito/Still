@@ -224,7 +224,14 @@ namespace Still.Escape
         // 儀式が進行中の間だけ RitualActive を立て、ゴーストに照明を消しに来させる
         private void UpdateRitualState()
         {
-            bool isRunning = _entity.Trackers.OfType<RitualTracker>().Any(ritual => ritual.IsRunning);
+            // 毎フレーム呼ばれるので、LINQ（列挙子とラムダの確保）を使わずに調べる
+            bool isRunning = false;
+            foreach (var tracker in _entity.Trackers)
+            {
+                if (tracker is not RitualTracker { IsRunning: true }) continue;
+                isRunning = true;
+                break;
+            }
             _worldStates.ModifyState(WorldStateType.RitualActive, isRunning ? 1 : 0);
         }
     }
