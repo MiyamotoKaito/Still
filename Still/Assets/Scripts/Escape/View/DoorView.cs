@@ -15,6 +15,7 @@ namespace Still.Escape
         [SerializeField] protected TextMeshProUGUI _text;
 
         private Animator _animator;
+        // 表示用の写し。開閉状態の正はDoorEntity
         private bool _isOpen;
 
         ///<summary>
@@ -26,11 +27,13 @@ namespace Still.Escape
         }
 
         ///<summary>
-        ///開閉を切り替える
+        ///開閉状態を反映する
         ///</summary>
-        public void Toggle()
+        public void SetOpen(bool isOpen)
         {
-            _isOpen = !_isOpen;
+            _isOpen = isOpen;
+            // LifetimeScopeの構築がこのAwakeより先に走り、購読時の初回反映が先に届くことがあるので、ここで取得する
+            if (_animator == null) _animator = GetComponent<Animator>();
             _animator.SetBool("Open", _isOpen);
         }
 
@@ -49,11 +52,6 @@ namespace Still.Escape
         public void HideUI()
         {
             _text.gameObject.SetActive(false);
-        }
-
-        private void Awake()
-        {
-            _animator = GetComponent<Animator>();
         }
     }
 }
