@@ -620,7 +620,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Shinf : Dash
+  m_text: 'Shift : Dash
 
 '
   m_isRightToLeft: 0
