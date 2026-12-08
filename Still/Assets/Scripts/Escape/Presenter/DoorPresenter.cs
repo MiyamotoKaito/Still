@@ -1,36 +1,45 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using Still.Common;
+using R3;
 using Still.Utility;
 using VContainer.Unity;
 
 namespace Still.Escape
 {
     ///<summary>
-    ///普通のドア（出口以外）を調べたら開け閉めする
+    ///開閉状態をドアの見た目へ反映し、普通のドアを調べる入力をControllerへ中継する
     ///</summary>
     public sealed class DoorPresenter : IInitializable, IDisposable
     {
-        public DoorPresenter(SceneComponentList<DoorView> doors, IAudioService audio)
+        public DoorPresenter(SceneComponentList<DoorView> doors, DoorModel model, DoorController controller)
         {
-            // 出口の扉は鍵の判定があるのでEscapePresenterが扱う
-            _doors = doors.Items.Where(door => door is not LockedDoor).ToArray();
-            _audio = audio;
+            _doors = doors.Items;
+            _model = model;
+            _controller = controller;
         }
 
         private readonly IReadOnlyList<DoorView> _doors;
-        private readonly IAudioService _audio;
+        private readonly DoorModel _model;
+        private readonly DoorController _controller;
         private readonly List<(DoorView Door, Action Handler)> _handlers = new();
+        private readonly CompositeDisposable _disposables = new();
 
         ///<summary>
         ///購読を始める
         ///</summary>
         public void Initialize()
         {
-            foreach (var door in _doors)
+            // ドアの番号はSceneComponentListの並び順（鍵付きドアも含む）。Entity側も同じ一覧から作っている
+            for (int i = 0; i < _doors.Count; i++)
             {
-                Action handler = () => Toggle(door);
+                var index = i;
+                var door = _doors[i];
+                _model.IsOpen(index).Subscribe(door.SetOpen).AddTo(_disposables);
+
+                // 鍵付きドアは解錠の判定があるのでMissionPresenterが入力を扱う
+                if (door is LockedDoor) continue;
+
+                Action handler = () => _controller.Toggle(index);
                 door.OnInteracted += handler;
                 _handlers.Add((door, handler));
             }
@@ -46,12 +55,7 @@ namespace Still.Escape
                 if (door != null) door.OnInteracted -= handler;
             }
             _handlers.Clear();
-        }
-
-        private void Toggle(DoorView door)
-        {
-            door.Toggle();
-            _audio.PlaySe("DoorOpen");
+            _disposables.Dispose();
         }
     }
 }
