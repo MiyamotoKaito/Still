@@ -42,5 +42,8 @@ namespace Still.Common
 
         // ミッションの儀式（蓄音機を鳴らし続ける）が進行中
         RitualActive,
+
+        // プレイヤーがゴーストと違う階にいる（階どうしはNavMeshでつながらず、追っても届かない）
+        PlayerOnOtherFloor,
     }
 }
