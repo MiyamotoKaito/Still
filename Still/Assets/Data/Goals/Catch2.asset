@@ -21,6 +21,10 @@ MonoBehaviour:
     _value:
       Value: 0
       Comparison: 0
+  - _key: 22
+    _value:
+      Value: 0
+      Comparison: 0
   _targetWorldStates:
   - _key: 2
     _value:
