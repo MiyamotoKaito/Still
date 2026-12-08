@@ -19,3 +19,8 @@ MonoBehaviour:
   DefaultFOV: 60
   RayDistance: 10
   InteractiveRayDistance: 1
+  GhostSightDistance: 3
+  DashStaminaCost: 10
+  StaminaRecovery: 5
+  DashSanCost: 0.1
+  DashFOV: 80
