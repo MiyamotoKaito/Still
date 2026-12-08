@@ -121,6 +121,16 @@ namespace Still.Goap
             CancelCurrentPlan();
 
             var plan = Planner.Planning(_usableActions, _worldStates.CurrentStates, goal.GetGoalsConditions());
+            // 別のゴールに割り込まれて達成後の値が戻されないまま残ると、切り替えた時点で達成済みになり、
+            // 0ステップのプランを毎フレーム作り続けて立ち止まっていた。達成扱いにして値を戻させる
+            if (plan != null && plan.Count == 0)
+            {
+                GoapLog.Log($"[GoapExecutor] {goal.name} は計画前に達成済みなので達成後の値に戻す");
+                foreach (var effect in goal.GetGoalsEffect()) _worldStates.ModifyState(effect.Key, effect.Value);
+                UpdateGoalPriority(goal, goal.AchievedPriority);
+                return;
+            }
+
             if (plan != null)
             {
                 _routeActions = plan;
