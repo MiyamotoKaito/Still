@@ -23,14 +23,14 @@ MonoBehaviour:
   - rid: 3903915687839269133
   _ghostSeenReactions:
   - _name: "\u606F\u3092\u306E\u3080"
-    _minFearLevel: 0
+    _minFearLevel: 1
     _maxFearLevel: 1
     _weight: 2
     _actions:
     - rid: 3903915687839269134
     - rid: 3903915687839269135
   - _name: "\u6620\u50CF\u304C\u4E71\u308C\u308B"
-    _minFearLevel: 0
+    _minFearLevel: 1
     _maxFearLevel: 4
     _weight: 2
     _actions:
@@ -56,6 +56,21 @@ MonoBehaviour:
     - rid: 3903915687839269146
     - rid: 3903915687839269147
     - rid: 3903915687839269148
+  - _name: "\u9A5A\u6115"
+    _minFearLevel: 0
+    _maxFearLevel: 0
+    _weight: 1
+    _actions:
+    - rid: 5361812608518979692
+    - rid: 5361812608518979693
+    - rid: 5361812608518979694
+    - rid: 5361812608518979695
+    - rid: 5361812608518979696
+    - rid: 5361812608518979697
+    - rid: 5361812608518979698
+    - rid: 5361812608518979700
+    - rid: 5361812608518979701
+    - rid: 5361812608518979702
   _ghostSeenCooldown: 8
   _hallucinations:
   - _name: "\u80CC\u5F8C\u3067\u30CE\u30C3\u30AF"
@@ -526,3 +541,66 @@ MonoBehaviour:
         _parameter: 2
         _peak: 0.6
         _duration: 0.6
+    - rid: 5361812608518979692
+      type: {class: ColorFlash, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _color: {r: 0.9, g: 0.05, b: 0.05, a: 0.85}
+        _duration: 0.5
+    - rid: 5361812608518979693
+      type: {class: CameraShake, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _amplitude: 5
+        _duration: 0.9
+        _frequency: 22
+    - rid: 5361812608518979694
+      type: {class: CameraShake, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0.9
+        _amplitude: 1.5
+        _duration: 0.6
+        _frequency: 14
+    - rid: 5361812608518979695
+      type: {class: PostProcessPulse, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _parameter: 2
+        _peak: 1
+        _duration: 1.2
+    - rid: 5361812608518979696
+      type: {class: PostProcessPulse, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _parameter: 4
+        _peak: -0.6
+        _duration: 0.7
+    - rid: 5361812608518979697
+      type: {class: PostProcessPulse, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _parameter: 3
+        _peak: 1
+        _duration: 1.2
+    - rid: 5361812608518979698
+      type: {class: PostProcessPulse, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _parameter: 0
+        _peak: 0.45
+        _duration: 1.5
+    - rid: 5361812608518979700
+      type: {class: FlashlightFlicker, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _duration: 1.2
+    - rid: 5361812608518979701
+      type: {class: PlaySound, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _soundName: Scream
+    - rid: 5361812608518979702
+      type: {class: PlaySound, ns: Still.Player, asm: Still.Player}
+      data:
+        _delay: 0
+        _soundName: Noise
