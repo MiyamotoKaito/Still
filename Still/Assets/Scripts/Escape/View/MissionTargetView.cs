@@ -13,12 +13,10 @@ namespace Still.Escape
     // 何をすると目標が進むかはMissionConfig側に書き、ここには調べたときの見た目と音だけを設定する
     public class MissionTargetView : MonoBehaviour, IInteractable
     {
-        public event Action<MissionTargetView> OnInteracted;
+        public event Action OnInteracted;
 
         ///<summary>ミッションから指定するID</summary>
         public TargetId Id => new TargetId(_targetId);
-        ///<summary>使用中か（切り替え式なら現在の状態）</summary>
-        public bool IsActive => _isActive;
         ///<summary>切り替え式か</summary>
         public bool IsToggle => _isToggle;
         ///<summary>一度使うと調べられなくなるか</summary>
@@ -51,6 +49,7 @@ namespace Still.Escape
         [SerializeField, Tooltip("出現時にこの中からランダムな位置へ移動する（空ならその場）")] private Transform[] _spawnPositions = Array.Empty<Transform>();
 
         private AudioSource _audioSource;
+        // 表示用の写し。使用状態の正はMissionEntity
         private bool _isUsed;
         private bool _isActive;
 
@@ -59,8 +58,7 @@ namespace Still.Escape
         ///</summary>
         public void Interact()
         {
-            if (_isUsed && _consumeOnUse) return;
-            OnInteracted?.Invoke(this);
+            OnInteracted?.Invoke();
         }
 
         ///<summary>
@@ -97,10 +95,10 @@ namespace Still.Escape
         ///<summary>
         ///使った見た目にする
         ///</summary>
-        public void Use()
+        public void ShowUsed(bool isActive)
         {
             _isUsed = true;
-            _isActive = !_isToggle || !_isActive;
+            _isActive = isActive;
             SetActiveVisuals(_isActive);
 
             if (_consumeOnUse) HideUI();
