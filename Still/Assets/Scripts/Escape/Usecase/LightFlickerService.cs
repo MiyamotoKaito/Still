@@ -10,7 +10,7 @@ namespace Still.Escape
     ///<summary>
     ///恐怖演出のために、近くで点いている照明をちらつかせる
     ///</summary>
-    // 見た目だけの演出なので、点灯状態（LightSwitchEntity）は変えず、Viewの光だけを点滅させて最後に元へ戻す
+    // 見た目だけの演出なので、点灯状態（LightSwitchModel）は変えず、Viewの光だけを点滅させて最後に元へ戻す
     public sealed class LightFlickerService : IAmbientLightFlicker
     {
         private const int MinIntervalMilliseconds = 40;
