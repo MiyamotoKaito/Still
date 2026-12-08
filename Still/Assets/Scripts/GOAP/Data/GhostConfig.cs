@@ -39,8 +39,12 @@ namespace Still.Goap
         [Header("<color=yellow>階</color>")]
         [Tooltip("1階分の高さ。y座標をこれで割って何階かを判断する")]
         public float FloorHeight = 10f;
-        [Tooltip("プレイヤーと違う階にいる時間がこれを超えたら、プレイヤーの階へ移る")]
+        [Tooltip("プレイヤーと違う階にいる時間がこれを超えたら移る（1階にいればプレイヤーの階へ、2階以上にいれば1階へ）")]
         public float FollowFloorSeconds = 20f;
+        [Tooltip("2階以上で巡回している時間がこれを超えたら、プレイヤーを見つけられなかったとして1階へ戻る")]
+        public float PatrolUpstairsSeconds = 30f;
+        [Tooltip("巡回のゴール（2階で巡回している時間を数えるのに使う）")]
+        public SubGoalConfig PatrolGoal;
 
         ///<summary>
         ///位置が何階か（1階=0）
