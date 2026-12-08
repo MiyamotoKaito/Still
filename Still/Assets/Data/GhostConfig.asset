@@ -18,3 +18,11 @@ MonoBehaviour:
   GhostFovLength: 20
   Radius: 20
   Duration: 5
+  NoticeSeconds: 1.75
+  NoticeTurnSpeed: 90
+  LoseSightSeconds: 5
+  KnockAfterSeconds: 15
+  FloorHeight: 10
+  FollowFloorSeconds: 20
+  PatrolUpstairsSeconds: 30
+  PatrolGoal: {fileID: 11400000, guid: 7cca5644dbbfd3e488fb588f2b6064bf, type: 2}
