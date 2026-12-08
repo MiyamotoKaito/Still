@@ -20,7 +20,7 @@ namespace Still.Escape
 
         [SerializeField] private List<MissionStage> _stages = new();
         [SerializeField] private string _exitDoorId = "Exit";
-        [SerializeField] private string _clearMessage = "出口から脱出しろ";
+        [SerializeField] private string _clearMessage = "Escape!!";
     }
 
     ///<summary>
