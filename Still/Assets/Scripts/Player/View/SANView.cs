@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,6 +18,10 @@ namespace Still.Player
         [SerializeField] private float _blinkInterval = 0.4f;
 
         private float _ratio = 1f;
+        private bool _isBlinkOff;
+        private Tween _blink;
+
+        private bool IsDanger => _ratio <= _dangerRatio;
 
         ///<summary>
         ///SAN値を割合（0〜1）で表示する
@@ -24,31 +29,49 @@ namespace Still.Player
         public void UpdateSAN(float ratio)
         {
             _ratio = Mathf.Clamp01(ratio);
+            UpdateBlink();
             Refresh();
         }
 
-        // 危険域では残りの目盛りを点滅させるため、毎フレーム描き直す
-        private void Update()
+        // 危険域では残りの目盛りを点滅させる。毎フレーム描き直さず、切り替わる瞬間だけ塗り直す
+        private void UpdateBlink()
         {
-            if (_ratio <= _dangerRatio) Refresh();
+            if (IsDanger == _blink.IsActive()) return;
+
+            if (IsDanger)
+            {
+                _blink = DOTween.Sequence()
+                    .AppendInterval(_blinkInterval)
+                    .AppendCallback(() =>
+                    {
+                        _isBlinkOff = !_isBlinkOff;
+                        Refresh();
+                    })
+                    .SetLoops(-1)
+                    .SetUpdate(true)
+                    .SetLink(gameObject);
+                return;
+            }
+
+            _blink?.Kill();
+            _blink = null;
+            _isBlinkOff = false;
         }
 
         private void Refresh()
         {
             if (_segments == null || _segments.Length == 0) return;
 
-            bool isDanger = _ratio <= _dangerRatio;
-            bool isBlinkOff = isDanger && Mathf.Repeat(Time.unscaledTime, _blinkInterval * 2f) >= _blinkInterval;
             // 0%になるまでは最低1目盛り残し、まだ正気が残っていることを見せる
             int filled = _ratio <= 0f ? 0 : Mathf.Max(1, Mathf.CeilToInt(_ratio * _segments.Length));
-            var fillColor = isDanger ? _dangerColor : _normalColor;
+            var fillColor = IsDanger ? _dangerColor : _normalColor;
 
             for (int i = 0; i < _segments.Length; i++)
             {
                 bool isFilled = i < filled;
-                _segments[i].color = isFilled && !isBlinkOff ? fillColor : _emptyColor;
+                _segments[i].color = isFilled && !_isBlinkOff ? fillColor : _emptyColor;
             }
-            if (_label != null) _label.color = isDanger ? _dangerColor : _normalColor;
+            if (_label != null) _label.color = IsDanger ? _dangerColor : _normalColor;
         }
     }
 }
