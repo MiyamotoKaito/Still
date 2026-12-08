@@ -11,10 +11,13 @@ namespace Still.Escape
         public TargetId Id => new TargetId(_doorId);
         ///<summary>開けたときにプレイヤーを移動させる先（階段室用。無ければnull）</summary>
         public Transform WarpDestination => _warpDestination;
+        ///<summary>解錠されたときに画面に出すお知らせ（空なら出さない）</summary>
+        public string UnlockedMessage => _unlockedMessage;
 
         [SerializeField, Tooltip("ミッションから指定するID")] private string _doorId = "Exit";
         [SerializeField, Tooltip("施錠中に出す操作ガイド")] private string _lockedLabel = "Locked\nCollect The Key!!";
         [SerializeField, Tooltip("開けたときに移動させる先（階段室用）")] private Transform _warpDestination;
+        [SerializeField, Tooltip("解錠されたときに画面に出すお知らせ（同じIDのドアが複数あるときは1つだけに書く）")] private string _unlockedMessage;
 
         // 表示用の写し。解錠状態の正はMissionModel
         private bool _isLocked = true;
