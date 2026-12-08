@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using R3;
 using Still.Common;
-using UnityEngine;
 
 namespace Still.Goap
 {
@@ -40,7 +39,7 @@ namespace Still.Goap
             if (_states.TryGetValue(key, out int current) && current == value) return;
 
             _states[key] = value;
-            Debug.Log($"[WorldStates] {key} = {value}");
+            GoapLog.Log($"[WorldStates] {key} = {value}");
             _onStateChanged.OnNext(key);
         }
 
