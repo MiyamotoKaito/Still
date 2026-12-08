@@ -14,6 +14,8 @@ namespace Still.Escape
     ///</summary>
     public sealed class MissionPresenter : IInitializable, IDisposable
     {
+        private const string MissionPopupFormat = "New Mission: {0}";
+
         public MissionPresenter(MissionModel model, MissionUsecase usecase, MissionController controller,
                                 SceneComponentList<MissionTargetView> targets, SceneComponentList<DoorView> doors,
                                 EscapeChecklistView checklist, IAudioService audio, IObjectResolver resolver)
@@ -71,6 +73,11 @@ namespace Still.Escape
             }
 
             _model.OnProgressChanged.Subscribe(_ => RefreshChecklist()).AddTo(_disposables);
+            // 始まる前（-1）は見出しが無いので飛ばし、最初のステージに入った時点から知らせる
+            _model.StageIndex
+                .Where(index => index >= 0)
+                .Subscribe(_ => _checklist.ShowPopup(string.Format(MissionPopupFormat, _usecase.CurrentTitle)))
+                .AddTo(_disposables);
             _model.OnDoorUnlocked.Subscribe(UnlockDoorViews).AddTo(_disposables);
             _model.OnTargetRevealed.Subscribe(RevealTargetViews).AddTo(_disposables);
             _model.OnTargetUsed.Subscribe(ShowTargetUsed).AddTo(_disposables);
@@ -117,10 +124,15 @@ namespace Still.Escape
 
         private void UnlockDoorViews(TargetId id)
         {
+            string message = null;
             foreach (var view in _doors)
             {
-                if (view is LockedDoor door && door.Id == id) door.SetLocked(false);
+                if (view is not LockedDoor door || door.Id != id) continue;
+                door.SetLocked(false);
+                // 階段のように同じIDのドアが両方の階にあっても、お知らせは1回だけ出す
+                if (string.IsNullOrEmpty(message)) message = door.UnlockedMessage;
             }
+            if (!string.IsNullOrEmpty(message)) _checklist.ShowPopup(message);
         }
 
         private void RevealTargetViews(TargetId id)
