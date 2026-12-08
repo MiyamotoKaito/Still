@@ -22,7 +22,7 @@ namespace Still.Player
         private int _noZoomFearLevel = 2;
 
         private FieldOfViewUsecase _fov;
-        private PlayerStatusEntity _status;
+        private PlayerStatusModel _status;
         private IPlayerAvatar _player;
         private CameraView _cameraView;
         private bool _isFinished;
@@ -32,7 +32,7 @@ namespace Still.Player
         ///依存を受け取る
         ///</summary>
         [Inject]
-        public void Construct(FieldOfViewUsecase fov, PlayerStatusEntity status, IPlayerAvatar player, CameraView cameraView)
+        public void Construct(FieldOfViewUsecase fov, PlayerStatusModel status, IPlayerAvatar player, CameraView cameraView)
         {
             _fov = fov;
             _status = status;
@@ -52,7 +52,7 @@ namespace Still.Player
             _playCts?.Dispose();
             _playCts = CancellationTokenSource.CreateLinkedTokenSource(_cameraView.destroyCancellationToken);
             // 見つけた瞬間のSAN値で決める（演出中にSAN値が減ってもズームの有無は変えない）
-            bool isZoom = _status.San.ToFearLevel() < _noZoomFearLevel;
+            bool isZoom = _status.San.CurrentValue.ToFearLevel() < _noZoomFearLevel;
             PlayAsync(isZoom, _playCts.Token).Forget();
         }
 
