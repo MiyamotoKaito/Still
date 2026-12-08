@@ -60,7 +60,7 @@ namespace Still.Escape
         public string Describe()
         {
             var line = $"{_label} ({Mathf.FloorToInt(_elapsed)}/{Mathf.CeilToInt(_durationSeconds)}s)";
-            if (!IsCompleted && _isActivatorOn && !_isLit) line += " - 明かりが消えている";
+            if (!IsCompleted && _isActivatorOn && !_isLit) line += " - The light is off";
             return ChecklistFormat.Line(IsCompleted, line);
         }
 
