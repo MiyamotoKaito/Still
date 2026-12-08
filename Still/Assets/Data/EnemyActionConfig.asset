@@ -227,6 +227,10 @@ MonoBehaviour:
           _value:
             Value: 0
             Comparison: 0
+        - _key: 22
+          _value:
+            Value: 0
+            Comparison: 0
         _effects:
         - _key: 3
           _value: 1
