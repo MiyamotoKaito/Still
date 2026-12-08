@@ -5,7 +5,7 @@ using VContainer.Unity;
 namespace Still.Goap
 {
     ///<summary>
-    ///プレイヤーが部屋に居続けたらノックできる状態にする
+    ///プレイヤーが部屋に居続けたらノックできる状態にする（1回の滞在につき1回）
     ///</summary>
     public sealed class KnockTimer : ITickable
     {
@@ -16,6 +16,7 @@ namespace Still.Goap
         }
 
         private float _timeInTheRoom;
+        private bool _hasKnocked;
 
         private readonly IWorldStates _worldStates;
         private readonly GhostConfig _config;
@@ -29,15 +30,19 @@ namespace Still.Goap
             if (_worldStates.GetStateValue(WorldStateType.InTheRoom) != 1)
             {
                 _timeInTheRoom = 0f;
+                _hasKnocked = false;
                 return;
             }
+
+            if (_hasKnocked) return;
 
             _timeInTheRoom += Time.deltaTime;
             if (_timeInTheRoom < _config.KnockAfterSeconds) return;
 
-            _timeInTheRoom = 0f;
+            // InTheRoomは「部屋にいる」という事実なので書き換えない。
+            // 以前は0に戻していたため、部屋にいるのにCatch2（InTheRoom=0が条件）が動き出していた
+            _hasKnocked = true;
             _worldStates.ModifyState(WorldStateType.Knock, 1);
-            _worldStates.ModifyState(WorldStateType.InTheRoom, 0);
         }
     }
 }
