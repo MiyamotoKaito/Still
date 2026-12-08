@@ -17,6 +17,7 @@ namespace Still.Player
         }
 
         private IInteractable _current;
+        private Collider _hitCollider;
 
         private readonly PlayerSensorView _sensorView;
         private readonly PlayerView _playerView;
@@ -48,24 +49,29 @@ namespace Still.Player
 
         private void HandleHit(RaycastHit hit)
         {
-            // 両開きの扉などは子の扉板にもコライダーがあるため、親に付いた操作対象まで辿る
-            var interactable = hit.collider.GetComponentInParent<IInteractable>();
-            if (interactable == null)
+            // 毎フレーム呼ばれるので、同じコライダーを見続けている間は操作対象を探し直さない
+            if (hit.collider != _hitCollider)
             {
-                ClearCurrent();
-                return;
+                _hitCollider = hit.collider;
+                // 両開きの扉などは子の扉板にもコライダーがあるため、親に付いた操作対象まで辿る
+                var interactable = hit.collider.GetComponentInParent<IInteractable>();
+                // 別のオブジェクトへ視線が移ったときに前のガイドが残らないようにする
+                if (_current != interactable)
+                {
+                    _current?.HideUI();
+                    _current = interactable;
+                }
             }
 
-            // 別のオブジェクトへ視線が移ったときに前のガイドが残らないようにする
-            if (_current != interactable) ClearCurrent();
-            _current = interactable;
-            interactable.ShowUI();
+            // ドアの開閉や鍵の解錠で文言が変わるので、ガイドは毎フレーム更新する
+            _current?.ShowUI();
         }
 
         private void ClearCurrent()
         {
             _current?.HideUI();
             _current = null;
+            _hitCollider = null;
         }
     }
 }
