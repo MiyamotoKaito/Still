@@ -21,11 +21,14 @@ namespace Still.Escape
         public Observable<TargetId> OnDoorUnlocked => _onDoorUnlocked;
         ///<summary>隠れていた調べる物を出現させる</summary>
         public Observable<TargetId> OnTargetRevealed => _onTargetRevealed;
+        ///<summary>調べる物が使われた（調べる物の番号）</summary>
+        public Observable<int> OnTargetUsed => _onTargetUsed;
 
         private readonly ReactiveProperty<int> _stageIndex;
         private readonly Subject<Unit> _onProgressChanged = new();
         private readonly Subject<TargetId> _onDoorUnlocked = new();
         private readonly Subject<TargetId> _onTargetRevealed = new();
+        private readonly Subject<int> _onTargetUsed = new();
 
         ///<summary>
         ///ステージ番号を差し替えて通知する
@@ -48,6 +51,11 @@ namespace Still.Escape
         public void NotifyTargetRevealed(TargetId target) => _onTargetRevealed.OnNext(target);
 
         ///<summary>
+        ///調べる物が使われたことを知らせる
+        ///</summary>
+        public void NotifyTargetUsed(int index) => _onTargetUsed.OnNext(index);
+
+        ///<summary>
         ///破棄する
         ///</summary>
         public void Dispose()
@@ -56,6 +64,7 @@ namespace Still.Escape
             _onProgressChanged.Dispose();
             _onDoorUnlocked.Dispose();
             _onTargetRevealed.Dispose();
+            _onTargetUsed.Dispose();
         }
     }
 }
