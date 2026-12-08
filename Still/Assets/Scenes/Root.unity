@@ -176,6 +176,9 @@ MonoBehaviour:
   - _clip: {fileID: 8300000, guid: 64568e6f7078f604c979c7198ecc695b, type: 3}
     _name: Scream
     _volume: 0.1
+  - _clip: {fileID: 8300000, guid: 63afcbaded6c9a0429baa13c217123ba, type: 3}
+    _name: GameOverNoise
+    _volume: 0.15
   _bgmList:
   - _clip: {fileID: 8300000, guid: e8403142ea53b1d4ca1ea2ca3eb9ad8c, type: 3}
     _name: Title
