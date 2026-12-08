@@ -4,14 +4,14 @@ using R3;
 namespace Still.Player
 {
     ///<summary>
-    ///SAN値とスタミナの変化を通知する
+    ///プレイヤーのSAN値とスタミナ
     ///</summary>
     public sealed class PlayerStatusModel : IDisposable
     {
-        public PlayerStatusModel(PlayerStatusEntity entity)
+        public PlayerStatusModel(PlayerConfig config)
         {
-            _san = new ReactiveProperty<SanValue>(entity.San);
-            _stamina = new ReactiveProperty<StaminaValue>(entity.Stamina);
+            _san = new ReactiveProperty<SanValue>(new SanValue(config.DefaultSANValue, config.DefaultSANValue));
+            _stamina = new ReactiveProperty<StaminaValue>(new StaminaValue(config.DefaultStaminaValue, config.DefaultStaminaValue));
         }
 
         ///<summary>SAN値</summary>
@@ -23,16 +23,6 @@ namespace Still.Player
         private readonly ReactiveProperty<StaminaValue> _stamina;
 
         ///<summary>
-        ///SAN値を差し替えて通知する
-        ///</summary>
-        public void SetSan(SanValue san) => _san.Value = san;
-
-        ///<summary>
-        ///スタミナを差し替えて通知する
-        ///</summary>
-        public void SetStamina(StaminaValue stamina) => _stamina.Value = stamina;
-
-        ///<summary>
         ///破棄する
         ///</summary>
         public void Dispose()
@@ -40,5 +30,15 @@ namespace Still.Player
             _san.Dispose();
             _stamina.Dispose();
         }
+
+        ///<summary>
+        ///SAN値を差し替える（Usecaseからだけ呼ぶ）
+        ///</summary>
+        internal void SetSan(SanValue san) => _san.Value = san;
+
+        ///<summary>
+        ///スタミナを差し替える（Usecaseからだけ呼ぶ）
+        ///</summary>
+        internal void SetStamina(StaminaValue stamina) => _stamina.Value = stamina;
     }
 }
