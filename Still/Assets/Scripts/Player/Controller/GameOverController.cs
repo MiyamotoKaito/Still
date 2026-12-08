@@ -1,53 +1,49 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using R3;
 using Still.Common;
-using VContainer.Unity;
 
 namespace Still.Player
 {
     ///<summary>
-    ///SAN値が尽きたら暗転してタイトルへ戻す
+    ///ゲームオーバーにして、暗転してタイトルへ戻す
     ///</summary>
-    public sealed class GameOverController : IStartable, IDisposable
+    // SAN値の購読はGameOverPresenterに任せ、ここは命令（暗転とモード遷移）だけを持つ
+    public sealed class GameOverController : IDisposable
     {
         private const float FadeSeconds = 2f;
         private const int WaitAfterFadeMilliseconds = 500;
 
-        public GameOverController(PlayerStatusModel status, IPlayerAvatar avatar, IScreenFader fader, IStateMachine stateMachine)
+        public GameOverController(IPlayerAvatar avatar, IScreenFader fader, IStateMachine stateMachine)
         {
-            _status = status;
             _avatar = avatar;
             _fader = fader;
             _stateMachine = stateMachine;
         }
 
-        private IDisposable _subscription;
+        private bool _isGameOver;
 
-        private readonly PlayerStatusModel _status;
         private readonly IPlayerAvatar _avatar;
         private readonly IScreenFader _fader;
         private readonly IStateMachine _stateMachine;
         private readonly CancellationTokenSource _cts = new();
 
         ///<summary>
-        ///SAN値の監視を始める
+        ///ゲームオーバーにする（2回目以降の呼び出しは無視する）
         ///</summary>
-        public void Start()
+        public void GameOver()
         {
-            _subscription = _status.San
-                .Where(san => san.IsDepleted)
-                .Take(1)
-                .Subscribe(_ => GameOverAsync(_cts.Token).Forget());
+            // 暗転中にもう一度呼ばれてタイトルへの遷移が重ならないようにする
+            if (_isGameOver) return;
+            _isGameOver = true;
+            GameOverAsync(_cts.Token).Forget();
         }
 
         ///<summary>
-        ///監視をやめる
+        ///進行中の演出を止める
         ///</summary>
         public void Dispose()
         {
-            _subscription?.Dispose();
             _cts.Cancel();
             _cts.Dispose();
         }
