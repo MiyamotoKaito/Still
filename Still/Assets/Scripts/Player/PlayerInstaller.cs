@@ -49,7 +49,8 @@ namespace Still.Player
             builder.Register<FearEffectContext>(Lifetime.Singleton);
 
             builder.RegisterEntryPoint<PlayerMoveController>();
-            builder.RegisterEntryPoint<GameOverController>();
+            builder.Register<GameOverController>(Lifetime.Singleton);
+            builder.RegisterEntryPoint<GameOverPresenter>();
             builder.RegisterEntryPoint<PlayerStatusPresenter>();
             builder.RegisterEntryPoint<PlayerFearLevelPresenter>();
             builder.RegisterEntryPoint<PlayerSensorPresenter>();
