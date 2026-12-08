@@ -31,6 +31,7 @@ namespace Still.Escape
         public void TurnOffAll()
         {
             foreach (var lightSwitch in _lightSwitches) lightSwitch.SetOn(false);
+            UpdateLightingCount();
         }
 
         ///<summary>
@@ -46,7 +47,19 @@ namespace Still.Escape
 
             _audio.PlaySe("Light1");
             view.SetOn(!view.IsOn);
-            _worldStates.AddState(WorldStateType.OnLighting, view.IsOn ? 1 : -1);
+            UpdateLightingCount();
+        }
+
+        // ±1の足し引きだと初期化や重複呼び出しで実際の点灯数とずれるので、毎回数え直して上書きする
+        private void UpdateLightingCount()
+        {
+            var count = 0;
+            foreach (var lightSwitch in _lightSwitches)
+            {
+                if (lightSwitch.IsOn) count++;
+            }
+
+            _worldStates.ModifyState(WorldStateType.OnLighting, count);
         }
     }
 }
