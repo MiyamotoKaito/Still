@@ -16,7 +16,7 @@ namespace Still.Player
     ///</summary>
     public sealed class FearController : IInitializable, ITickable, IDisposable
     {
-        public FearController(FearConfig config, PlayerStatusEntity status, IWorldStates worldStates, FearEffectContext context)
+        public FearController(FearConfig config, PlayerStatusModel status, IWorldStates worldStates, FearEffectContext context)
         {
             _config = config;
             _status = status;
@@ -30,14 +30,14 @@ namespace Still.Player
         private IDisposable _subscription;
 
         private readonly FearConfig _config;
-        private readonly PlayerStatusEntity _status;
+        private readonly PlayerStatusModel _status;
         private readonly IWorldStates _worldStates;
         private readonly FearEffectContext _context;
         private readonly CancellationTokenSource _cts = new();
 
         // 0=平常、1=SAN値0
-        private float TargetFear => 1f - _status.San.Value / _status.San.Max;
-        private int FearLevel => _status.San.ToFearLevel();
+        private float TargetFear => 1f - _status.San.CurrentValue.Value / _status.San.CurrentValue.Max;
+        private int FearLevel => _status.San.CurrentValue.ToFearLevel();
 
         ///<summary>
         ///敵の視認の監視を始める
