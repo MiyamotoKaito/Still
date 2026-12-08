@@ -11,11 +11,10 @@ namespace Still.Escape
     // 暗転・エンディング・階移動・モード遷移のような命令はMissionControllerが持つ
     public sealed class MissionUsecase : IMissionEffectContext, IMissionContext
     {
-        public MissionUsecase(MissionConfig config, MissionEntity entity, MissionModel model, LightSwitchUsecase lightSwitches,
+        public MissionUsecase(MissionConfig config, MissionModel model, LightSwitchUsecase lightSwitches,
                               IWorldStates worldStates, IAudioService audio, ISanUsecase san, ICheckpoint checkpoint)
         {
             _config = config;
-            _entity = entity;
             _model = model;
             _lightSwitches = lightSwitches;
             _worldStates = worldStates;
@@ -25,14 +24,13 @@ namespace Still.Escape
         }
 
         ///<summary>全ステージを終えたか</summary>
-        public bool IsCleared => _entity.StageIndex >= _config.Stages.Count;
+        public bool IsCleared => _model.StageIndex.CurrentValue >= _config.Stages.Count;
         ///<summary>いまのステージの目標の進み具合</summary>
-        public IReadOnlyList<IObjectiveTracker> Trackers => _entity.Trackers;
+        public IReadOnlyList<IObjectiveTracker> Trackers => _model.Trackers;
         ///<summary>いまのステージの見出し（全ステージ達成後はクリア後の文）</summary>
-        public string CurrentTitle => IsCleared ? _config.ClearMessage : _config.Stages[_entity.StageIndex].Title;
+        public string CurrentTitle => IsCleared ? _config.ClearMessage : _config.Stages[_model.StageIndex.CurrentValue].Title;
 
         private readonly MissionConfig _config;
-        private readonly MissionEntity _entity;
         private readonly MissionModel _model;
         private readonly LightSwitchUsecase _lightSwitches;
         private readonly IWorldStates _worldStates;
@@ -53,22 +51,21 @@ namespace Still.Escape
         ///</summary>
         public InteractOutcomeType InteractTarget(int index)
         {
-            var target = _entity.GetTarget(index);
-            if (target.IsConsumable && _entity.IsUsed(index)) return InteractOutcomeType.Ignored;
+            var target = _model.GetTarget(index);
+            if (target.IsConsumable && _model.IsUsed(index)) return InteractOutcomeType.Ignored;
 
             var outcome = HandleInteract(target.Id);
             // 拾う物などは、いまの目標に関係ないときは使わずに残しておく
             if (target.IsConsumable && outcome != InteractOutcomeType.Progressed) return outcome;
 
-            _entity.UseTarget(index);
-            _model.NotifyTargetUsed(index);
+            _model.UseTarget(index);
             return outcome;
         }
 
         ///<summary>
         ///調べる物が使用中か（切り替え式なら現在の状態）
         ///</summary>
-        public bool IsTargetActive(int index) => _entity.IsActive(index);
+        public bool IsTargetActive(int index) => _model.IsActive(index);
 
         ///<summary>
         ///時間で進む目標（儀式）を更新する
@@ -78,7 +75,7 @@ namespace Still.Escape
             if (IsCleared) return;
 
             bool changed = false;
-            foreach (var tracker in _entity.Trackers) changed |= tracker.Tick(deltaTime, this);
+            foreach (var tracker in _model.Trackers) changed |= tracker.Tick(deltaTime, this);
             UpdateRitualState();
 
             if (!changed) return;
@@ -94,7 +91,7 @@ namespace Still.Escape
         ///<summary>
         ///ドアを開けられるか
         ///</summary>
-        public bool IsDoorUnlocked(TargetId door) => _entity.IsDoorUnlocked(door);
+        public bool IsDoorUnlocked(TargetId door) => _model.IsDoorUnlocked(door);
 
         ///<summary>
         ///開けると脱出になるドアか
@@ -104,15 +101,12 @@ namespace Still.Escape
         ///<summary>
         ///ドアを開けられるようにする
         ///</summary>
-        public void UnlockDoor(TargetId door)
-        {
-            if (_entity.UnlockDoor(door)) _model.NotifyDoorUnlocked(door);
-        }
+        public void UnlockDoor(TargetId door) => _model.UnlockDoor(door);
 
         ///<summary>
         ///隠れていた調べる物を出現させる
         ///</summary>
-        public void RevealTarget(TargetId target) => _model.NotifyTargetRevealed(target);
+        public void RevealTarget(TargetId target) => _model.RevealTarget(target);
 
         ///<summary>
         ///ワールドステートを書き換える
@@ -127,7 +121,7 @@ namespace Still.Escape
         ///<summary>
         ///切り替え式の物が動いているか
         ///</summary>
-        public bool IsTargetActive(TargetId target) => _entity.IsToggleTargetActive(target);
+        public bool IsTargetActive(TargetId target) => _model.IsToggleTargetActive(target);
 
         ///<summary>
         ///指定した照明スイッチが点いているか
@@ -140,7 +134,7 @@ namespace Still.Escape
             if (IsCleared) return InteractOutcomeType.Ignored;
 
             var result = InteractOutcomeType.Ignored;
-            foreach (var tracker in _entity.Trackers)
+            foreach (var tracker in _model.Trackers)
             {
                 var outcome = tracker.HandleInteract(target);
                 if (outcome.OutcomeType == InteractOutcomeType.Ignored) continue;
@@ -161,24 +155,17 @@ namespace Still.Escape
             return result;
         }
 
-        private void SetStage(int stageIndex, IReadOnlyList<IObjectiveTracker> trackers)
-        {
-            _entity.SetStage(stageIndex, trackers);
-            _model.SetStageIndex(_entity.StageIndex);
-            _model.NotifyProgressChanged();
-        }
-
         private void EnterStage(int stageIndex)
         {
             if (stageIndex >= _config.Stages.Count)
             {
-                SetStage(stageIndex, System.Array.Empty<IObjectiveTracker>());
+                _model.SetStage(stageIndex, System.Array.Empty<IObjectiveTracker>());
                 UpdateRitualState();
                 return;
             }
 
             var stage = _config.Stages[stageIndex];
-            SetStage(stageIndex, stage.Objectives.Select(objective => objective.CreateTracker()).ToArray());
+            _model.SetStage(stageIndex, stage.Objectives.Select(objective => objective.CreateTracker()).ToArray());
             foreach (var effect in stage.OnStart) effect.Apply(this);
             // 目標の無いステージ（演出だけのステージ）はすぐ次へ進む
             CompleteStageIfDone();
@@ -186,9 +173,9 @@ namespace Still.Escape
 
         private void CompleteStageIfDone()
         {
-            if (IsCleared || !_entity.Trackers.All(tracker => tracker.IsCompleted)) return;
+            if (IsCleared || !_model.Trackers.All(tracker => tracker.IsCompleted)) return;
 
-            var stageIndex = _entity.StageIndex;
+            var stageIndex = _model.StageIndex.CurrentValue;
             foreach (var effect in _config.Stages[stageIndex].OnComplete) effect.Apply(this);
             EnterStage(stageIndex + 1);
         }
@@ -198,7 +185,7 @@ namespace Still.Escape
         {
             // 毎フレーム呼ばれるので、LINQ（列挙子とラムダの確保）を使わずに調べる
             bool isRunning = false;
-            foreach (var tracker in _entity.Trackers)
+            foreach (var tracker in _model.Trackers)
             {
                 if (tracker is not RitualTracker { IsRunning: true }) continue;
                 isRunning = true;
