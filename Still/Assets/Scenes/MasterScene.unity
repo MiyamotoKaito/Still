@@ -20012,6 +20012,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6429811503967129983, guid: de9788876f67ee041939157bb153b79b, type: 3}
   m_PrefabInstance: {fileID: 494430459}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &495357632 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6062459138574151519, guid: 9f95af79182cd8d4d912eac98eee2e25, type: 3}
+  m_PrefabInstance: {fileID: 8165421681274441015}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!1 &496963248
 GameObject:
   m_ObjectHideFlags: 0
@@ -37804,9 +37815,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d4a89e71c6f22e44a876060635e49e7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EventManager
-  _line0: {fileID: 1341195052}
-  _line1: {fileID: 666735519}
-  _line2: {fileID: 1001678720}
+  _lines:
+  - {fileID: 1341195052}
+  - {fileID: 666735519}
+  - {fileID: 1001678720}
+  - {fileID: 8165421681274441018}
+  _popup: {fileID: 1184099432}
+  _popupText: {fileID: 495357632}
+  _popupMargin: 24
+  _popupSlideSeconds: 0.35
+  _popupHoldSeconds: 4
 --- !u!4 &940077572
 Transform:
   m_ObjectHideFlags: 0
@@ -49291,6 +49309,11 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.7154076, y: 2.1986585, z: 0.6838536}
   m_Center: {x: -0.003891945, y: 1.0993292, z: 0.00000023841858}
+--- !u!224 &1184099432 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 2695706412983320946, guid: 9f95af79182cd8d4d912eac98eee2e25, type: 3}
+  m_PrefabInstance: {fileID: 8165421681274441015}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1185577578
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -90045,6 +90068,7 @@ MonoBehaviour:
 
     Collect The Key!!'
   _warpDestination: {fileID: 0}
+  _unlockedMessage: 
 --- !u!1 &1638115062 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4658063641219482617, guid: 469f31c3ff2dc644fb67541e3d5dfe62, type: 3}
@@ -109954,6 +109978,7 @@ MonoBehaviour:
   _doorId: Stairs
   _lockedLabel: Locked
   _warpDestination: {fileID: 1684782265}
+  _unlockedMessage: The stairs are open! Go to 2F
 --- !u!1 &5781251207615080096
 GameObject:
   m_ObjectHideFlags: 0
@@ -110215,6 +110240,7 @@ MonoBehaviour:
   _doorId: KidsRoom
   _lockedLabel: Locked
   _warpDestination: {fileID: 0}
+  _unlockedMessage: 
 --- !u!65 &6146227613898254676
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -112188,6 +112214,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b51916b966cfb2e4a8405eb8e9b65d79, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Still.Player::Still.Player.ScreenFadeView
+--- !u!114 &8165421681274441018 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 568754325663195447, guid: 9f95af79182cd8d4d912eac98eee2e25, type: 3}
+  m_PrefabInstance: {fileID: 8165421681274441015}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!23 &8176812411935055923
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -112524,6 +112561,7 @@ MonoBehaviour:
   _doorId: Stairs
   _lockedLabel: Locked
   _warpDestination: {fileID: 368307784}
+  _unlockedMessage: 
 --- !u!4 &8759927817360774199
 Transform:
   m_ObjectHideFlags: 0
