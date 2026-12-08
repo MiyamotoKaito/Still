@@ -51,14 +51,16 @@ namespace Still.Goap
             agent.SetTarget(null);
             _hasTarget = false;
             int floor = agent.Config.FloorOf(agent.Position);
-            foreach (var lightSwitch in _lightSwitches.LightSwitches)
+            for (int i = 0; i < _lightSwitches.Count; i++)
             {
+                if (!_lightSwitches.IsOn(i)) continue;
+                var location = _lightSwitches.GetLocation(i);
                 // 別の階のスイッチへはNavMeshがつながっておらず歩いて行けない
-                if (!lightSwitch.IsOn || agent.Config.FloorOf(lightSwitch.Transform.position) != floor) continue;
+                if (agent.Config.FloorOf(location.position) != floor) continue;
                 // 2階の部屋のようにNavMeshを張っていない場所のスイッチへは行けないので狙わない
-                if (!IsReachable(agent.Position, lightSwitch.Transform.position)) continue;
+                if (!IsReachable(agent.Position, location.position)) continue;
 
-                agent.SetTarget(lightSwitch.Transform);
+                agent.SetTarget(location);
                 _hasTarget = true;
                 return;
             }
