@@ -8,14 +8,10 @@ namespace Still.Escape
     ///<summary>
     ///部屋の照明スイッチ
     ///</summary>
-    public class LightSwitch : MonoBehaviour, IInteractable, ILightSwitch
+    public class LightSwitch : MonoBehaviour, IInteractable
     {
         public event Action OnInteracted;
 
-        ///<summary>点灯しているか</summary>
-        public bool IsOn => _isOn;
-        ///<summary>スイッチの位置</summary>
-        public Transform Transform => transform;
         ///<summary>ミッションから指定するID（未設定なら空）</summary>
         public string SwitchId => _switchId;
         ///<summary>光の位置</summary>
@@ -25,6 +21,7 @@ namespace Still.Escape
         [SerializeField] private TextMeshProUGUI _text;
         [SerializeField] private Light _light;
 
+        // 表示用の写し。点灯状態の正はLightSwitchEntity
         private bool _isOn;
 
         ///<summary>
@@ -50,6 +47,14 @@ namespace Still.Escape
         public void SetLightVisible(bool isVisible)
         {
             _light.enabled = isVisible;
+        }
+
+        ///<summary>
+        ///ちらつかせた光を点灯状態の見た目に戻す
+        ///</summary>
+        public void RestoreLight()
+        {
+            _light.enabled = _isOn;
         }
 
         ///<summary>
