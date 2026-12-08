@@ -49,7 +49,7 @@ namespace Still.Escape
         [SerializeField, Tooltip("出現時にこの中からランダムな位置へ移動する（空ならその場）")] private Transform[] _spawnPositions = Array.Empty<Transform>();
 
         private AudioSource _audioSource;
-        // 表示用の写し。使用状態の正はMissionEntity
+        // 表示用の写し。使用状態の正はMissionModel
         private bool _isUsed;
         private bool _isActive;
 
