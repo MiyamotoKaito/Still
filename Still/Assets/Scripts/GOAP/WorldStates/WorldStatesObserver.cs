@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using R3;
 using Still.Common;
-using UnityEngine;
 using VContainer.Unity;
 
 namespace Still.Goap
@@ -52,7 +51,7 @@ namespace Still.Goap
 
             if (isCurrent && Evaluation.IsSatisfied(states, goal.GetGoalsConditions()))
             {
-                Debug.Log($"[WorldStatesObserver] {goal.name} を達成したので優先度を下げる");
+                GoapLog.Log($"[WorldStatesObserver] {goal.name} を達成したので優先度を下げる");
                 foreach (var effect in goal.GetGoalsEffect()) _worldStates.ModifyState(effect.Key, effect.Value);
                 _executor.UpdateGoalPriority(goal, goal.AchievedPriority);
                 return;
@@ -64,14 +63,14 @@ namespace Still.Goap
             if (Evaluation.IsSatisfied(states, goal.GetGoalsWorldStateSettings()))
             {
                 if (_executor.GetPriority(goal) == goal.Priority) return;
-                Debug.Log($"[WorldStatesObserver] {goal.name} の発動条件を満たしたので優先度を上げる");
+                GoapLog.Log($"[WorldStatesObserver] {goal.name} の発動条件を満たしたので優先度を上げる");
                 _executor.UpdateGoalPriority(goal, goal.Priority);
                 return;
             }
 
             if (_executor.GetPriority(goal) != goal.AchievedPriority)
             {
-                Debug.Log($"[WorldStatesObserver] {goal.name} の発動条件が崩れたので優先度を下げる");
+                GoapLog.Log($"[WorldStatesObserver] {goal.name} の発動条件が崩れたので優先度を下げる");
                 _executor.UpdateGoalPriority(goal, goal.AchievedPriority);
             }
         }
