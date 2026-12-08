@@ -1,5 +1,6 @@
 using System;
 using Still.Common;
+using UnityEngine;
 using VContainer;
 
 namespace Still.Goap
@@ -45,8 +46,10 @@ namespace Still.Goap
         ///</summary>
         public override bool Perform(IAgentController agent)
         {
-            // 距離だけで判定していたため、廊下から壁越しに部屋の中のプレイヤーを捕まえていた
-            if (agent.IsArrived && _sensor.HasLineOfSightToPlayer())
+            // 距離だけで判定していたため、廊下から壁越しに部屋の中のプレイヤーを捕まえていた。
+            // 到着判定（GhostStopDistance）は移動全般で使うので、捕まえる距離は別に持つ
+            bool isClose = Vector3.Distance(agent.Position, _player.Transform.position) < agent.Config.CatchDistance;
+            if (isClose && _sensor.HasLineOfSightToPlayer())
             {
                 _audio.Stop(agent.AudioSource);
                 return true;
