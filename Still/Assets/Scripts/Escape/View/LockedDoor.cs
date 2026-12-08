@@ -16,6 +16,7 @@ namespace Still.Escape
         [SerializeField, Tooltip("施錠中に出す操作ガイド")] private string _lockedLabel = "Locked\nCollect The Key!!";
         [SerializeField, Tooltip("開けたときに移動させる先（階段室用）")] private Transform _warpDestination;
 
+        // 表示用の写し。解錠状態の正はMissionEntity
         private bool _isLocked = true;
 
         ///<summary>
