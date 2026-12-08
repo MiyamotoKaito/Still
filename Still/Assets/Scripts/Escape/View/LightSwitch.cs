@@ -21,7 +21,7 @@ namespace Still.Escape
         [SerializeField] private TextMeshProUGUI _text;
         [SerializeField] private Light _light;
 
-        // 表示用の写し。点灯状態の正はLightSwitchEntity
+        // 表示用の写し。点灯状態の正はLightSwitchModel
         private bool _isOn;
 
         ///<summary>
