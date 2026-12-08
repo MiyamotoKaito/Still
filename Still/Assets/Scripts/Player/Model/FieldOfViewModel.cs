@@ -4,28 +4,31 @@ using R3;
 namespace Still.Player
 {
     ///<summary>
-    ///視野角の変化を通知する
+    ///プレイヤーカメラの視野角
     ///</summary>
     public sealed class FieldOfViewModel : IDisposable
     {
-        public FieldOfViewModel(FieldOfViewEntity entity)
+        public FieldOfViewModel(PlayerConfig config)
         {
-            _fov = new ReactiveProperty<float>(entity.Fov);
+            DefaultFov = config.DefaultFOV;
+            _fov = new ReactiveProperty<float>(config.DefaultFOV);
         }
 
+        ///<summary>通常時の視野角</summary>
+        public float DefaultFov { get; }
         ///<summary>現在の視野角</summary>
         public ReadOnlyReactiveProperty<float> Fov => _fov;
 
         private readonly ReactiveProperty<float> _fov;
 
         ///<summary>
-        ///視野角を差し替えて通知する
-        ///</summary>
-        public void SetFov(float fov) => _fov.Value = fov;
-
-        ///<summary>
         ///破棄する
         ///</summary>
         public void Dispose() => _fov.Dispose();
+
+        ///<summary>
+        ///視野角を差し替える（Usecaseからだけ呼ぶ）
+        ///</summary>
+        internal void SetFov(float fov) => _fov.Value = fov;
     }
 }
