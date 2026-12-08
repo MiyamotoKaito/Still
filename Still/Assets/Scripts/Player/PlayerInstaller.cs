@@ -37,6 +37,7 @@ namespace Still.Player
             builder.RegisterComponentInHierarchy<SANView>();
             builder.RegisterComponentInHierarchy<StaminaView>();
             builder.RegisterComponentInHierarchy<ScreenFadeView>().As<IScreenFader>();
+            builder.RegisterComponentInHierarchy<StaticNoiseView>().As<IScreenNoise>();
             // 2階用・恐怖演出用のVolumeもシーンにあるので、被写界深度を持つ全体用のVolumeを明示して選ぶ
             builder.Register(_ => Object.FindObjectsByType<Volume>(FindObjectsInactive.Include)
                 .First(v => v.isGlobal && v.GetComponent<FearPostProcessView>() == null), Lifetime.Singleton);
