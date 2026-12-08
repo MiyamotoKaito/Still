@@ -104,7 +104,7 @@ namespace Still.Goap
             {
                 actions.Add(current.Action);
             }
-            Debug.Log($"[Planner] 最適パス（コスト{node.G}）: {string.Join(" -> ", actions)}");
+            GoapLog.Log($"[Planner] 最適パス（コスト{node.G}）: {string.Join(" -> ", actions)}");
 
             var path = new Stack<IAction>();
             for (int i = actions.Count - 1; i >= 0; i--) path.Push(actions[i]);
