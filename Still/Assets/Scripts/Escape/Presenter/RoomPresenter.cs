@@ -25,7 +25,7 @@ namespace Still.Escape
         ///</summary>
         public void Initialize()
         {
-            // 部屋の番号はSceneComponentListの並び順。Entity側も同じ一覧から作っている
+            // 部屋の番号はSceneComponentListの並び順。Model側も同じ一覧から作っている
             for (int i = 0; i < _rooms.Count; i++)
             {
                 var index = i;
