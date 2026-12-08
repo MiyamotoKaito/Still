@@ -22,6 +22,10 @@ namespace Still.Goap
         [Header("<color=yellow>LookAroundAction</color>")]
         public float Duration;
 
+        [Header("<color=yellow>ChaseAction</color>")]
+        [Tooltip("プレイヤーとの距離がこれより近づいたら捕まえる")]
+        public float CatchDistance = 1.5f;
+
         [Header("<color=yellow>NoticeAction</color>")]
         [Tooltip("見つけてから追い始めるまで、無言で見つめる秒数")]
         public float NoticeSeconds = 1.75f;
