@@ -18,6 +18,7 @@ MonoBehaviour:
   GhostFovLength: 20
   Radius: 20
   Duration: 5
+  CatchDistance: 1.5
   NoticeSeconds: 1.75
   NoticeTurnSpeed: 90
   LoseSightSeconds: 5
