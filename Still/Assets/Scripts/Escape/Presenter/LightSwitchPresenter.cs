@@ -29,7 +29,7 @@ namespace Still.Escape
         ///</summary>
         public void Initialize()
         {
-            // スイッチの番号はSceneComponentListの並び順。Entity側も同じ一覧から作っている
+            // スイッチの番号はSceneComponentListの並び順。Model側も同じ一覧から作っている
             for (int i = 0; i < _lightSwitches.Count; i++)
             {
                 var index = i;
